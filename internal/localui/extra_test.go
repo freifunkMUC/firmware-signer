@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/freifunkMUC/firmware-signer/internal/gluonsig"
+	"github.com/freifunkMUC/firmware-signer/internal/manifest"
 	"github.com/freifunkMUC/firmware-signer/internal/webui"
 )
 
@@ -95,6 +96,24 @@ func TestFilters(t *testing.T) {
 		over := a.lastPage().Data.(webui.OverviewData)
 		if over.Filter != c.filter || len(over.Mine) != c.mine {
 			t.Fatal(query, over.Filter, len(over.Mine))
+		}
+	}
+}
+
+// With enough signatures a release is complete, but it can still be filtered by who did not sign.
+func TestFilterFindsCompleteReleases(t *testing.T) {
+	w := newWorld(t)
+	p := w.policies["stable"]
+	p.Signers = append(p.Signers, manifest.Signer{Name: "carol", Key: private(t, newSecret(t, "23")).Public()})
+	w.policies["stable"] = p
+	for _, d := range []*fakeDest{w.one, w.two} {
+		d.files[newPath] = manifestText(t, "2026-02-01", "2.0", w.alice, w.bob)
+	}
+	a := w.start()
+	for query, want := range map[string]int{"": 2, "?missing=carol": 2, "?missing=bob": 0} {
+		r := a.get("/" + query)
+		if n := strings.Count(r.body, `name="path" value=`); n != want {
+			t.Errorf("%q shows %d releases, want %d", query, n, want)
 		}
 	}
 }

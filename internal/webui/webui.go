@@ -31,7 +31,8 @@ type Page struct {
 // Flash is a one-off notice; Kind is success, warning, danger or info.
 type Flash struct{ Kind, Text string }
 
-// OverviewData is the data of "overview". Filter is a URL query with the keys branch and missing.
+// OverviewData is the data of "overview". Mine and Others are all releases, the page filters them.
+// Filter is a URL query with the keys branch and missing.
 type OverviewData struct {
 	Catalog *catalog.Catalog
 	Mine    []catalog.Release

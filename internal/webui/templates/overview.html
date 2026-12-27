@@ -25,22 +25,23 @@
 <div class="col-sm"><label class="form-label small mb-1" for="branch">Branch</label>
 <select class="form-select" id="branch" name="branch"><option value="">All branches</option>{{range $d.Branches}}<option value="{{.}}"{{if eq . $d.Branch}} selected{{end}}>{{clean .}}</option>{{end}}</select></div>
 <div class="col-sm"><label class="form-label small mb-1" for="missing">Missing signature of</label>
-<select class="form-select" id="missing" name="missing"><option value="">Anyone or nobody</option>{{range $d.Signers}}<option value="{{.}}"{{if eq . $d.Missing}} selected{{end}}>{{clean .}}</option>{{end}}</select></div>
+<select class="form-select" id="missing" name="missing"><option value="">Anyone or nobody</option>{{range $d.Signers}}<option value="{{.Name}}"{{if eq .Name $d.Missing}} selected{{end}}>{{clean .Name}} ({{.Missing}})</option>{{end}}</select></div>
 <div class="col-sm-auto d-flex gap-2"><button class="btn btn-primary" type="submit">Filter</button>{{if $d.Filtered}}<a class="btn btn-outline-secondary" href="./">Clear</a>{{end}}</div>
 </div></form>
 
 {{if not $d.Catalog}}<div class="alert alert-info" role="status">Nothing has been read yet. Use Refresh.</div>
+{{else if $d.SignedAll}}<div class="alert alert-info" role="status"><bdi>{{clean $d.Missing}}</bdi> has signed every release{{if $d.Branch}} of <bdi>{{clean $d.Branch}}</bdi>{{end}}. <a class="alert-link" href="./">Show all</a></div>
 {{else if and $d.Empty $d.Filtered}}<div class="alert alert-info" role="status">No release matches this filter. <a class="alert-link" href="./">Show all</a></div>
 {{else if and $d.Empty $d.Unavailable}}<div class="alert alert-warning" role="status">No releases to show, but not every destination could be read.</div>
-{{else if and $d.Empty $d.Catalog.Releases}}<div class="alert alert-info" role="status">Nothing needs a signature: every release is complete, or already has yours. <code>firmware-signer status</code> lists them.</div>
 {{else if $d.Empty}}<div class="alert alert-info" role="status">No manifests found on the destinations.</div>
 {{else}}
-<section class="card shadow-sm mb-3" aria-labelledby="mine"><div class="card-body pb-2"><h2 class="h5 mb-0" id="mine">Waiting for your signature ({{len $d.Mine}})</h2></div>
+{{if $d.Done}}<div class="alert alert-info" role="status">Nothing needs a signature: every release is complete, and none waits for you.</div>
+{{else}}<section class="card shadow-sm mb-3" aria-labelledby="mine"><div class="card-body pb-2"><h2 class="h5 mb-0" id="mine">Waiting for your signature ({{len $d.Mine}})</h2></div>
 <ul class="list-group list-group-flush">{{range $d.Mine}}{{template "release" (linked $d .)}}{{else}}<li class="list-group-item text-body-secondary">Nothing is waiting for you.</li>{{end}}</ul></section>
 
 <section class="card shadow-sm mb-3" aria-labelledby="incomplete"><div class="card-body pb-2"><h2 class="h5 mb-0" id="incomplete">Incomplete ({{len $d.Incomplete}})</h2></div>
-<ul class="list-group list-group-flush">{{range $d.Incomplete}}{{template "release" (linked $d .)}}{{else}}<li class="list-group-item text-body-secondary">No other release lacks signatures.</li>{{end}}</ul></section>
+<ul class="list-group list-group-flush">{{range $d.Incomplete}}{{template "release" (linked $d .)}}{{else}}<li class="list-group-item text-body-secondary">No other release lacks signatures.</li>{{end}}</ul></section>{{end}}
 
-{{if $d.Rest}}<details class="card shadow-sm"><summary class="card-body h5 mb-0">Everything else ({{len $d.Rest}})</summary>
+{{if $d.Rest}}<details class="card shadow-sm"{{if $d.Filtered}} open{{end}}><summary class="card-body h5 mb-0">Everything else ({{len $d.Rest}})</summary>
 <ul class="list-group list-group-flush">{{range $d.Rest}}{{template "release" (linked $d .)}}{{end}}</ul></details>{{end}}
 {{end}}{{end}}
