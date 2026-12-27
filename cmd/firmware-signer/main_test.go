@@ -24,7 +24,7 @@ import (
 func testEnv(vars map[string]string) (env, *strings.Builder, *strings.Builder) {
 	out, errOut := &strings.Builder{}, &strings.Builder{}
 	check := func(context.Context, string) selfcheck.Result { return selfcheck.Result{State: selfcheck.Unknown} }
-	return env{strings.NewReader(""), out, errOut, func(k string) string { return vars[k] }, check, func() (*slog.Logger, error) { return slog.New(slog.DiscardHandler), nil }}, out, errOut
+	return env{strings.NewReader(""), out, errOut, func(k string) string { return vars[k] }, check, func(string) (func(), error) { return func() {}, nil }, func() (*slog.Logger, error) { return slog.New(slog.DiscardHandler), nil }}, out, errOut
 }
 
 func TestRunRefusals(t *testing.T) {

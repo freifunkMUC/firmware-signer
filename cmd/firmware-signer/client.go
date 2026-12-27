@@ -63,12 +63,11 @@ func loadClient(ctx context.Context, path string) (*client, error) {
 	return c, nil
 }
 
-// runUI has no -open flag: the one-time URL would land on a browser command line,
-// which other local users can read in /proc.
 func runUI(ctx context.Context, e env, args []string) error {
 	fs := newFlagSet(e, "ui")
 	flagPath := fs.String("config", "", "configuration file (env "+configEnv+")")
 	noSelfCheck := fs.Bool("no-self-check", false, "do not ask GitHub whether this is an unchanged release")
+	noBrowser := fs.Bool("no-browser", false, "only print the address, do not open the browser")
 	if err := parseFlags(fs, args); err != nil {
 		return err
 	}
@@ -87,6 +86,9 @@ func runUI(ctx context.Context, e env, args []string) error {
 		Destinations: c.destinations,
 		Logger:       logger,
 		Version:      buildVersion(),
+	}
+	if !*noBrowser {
+		opts.Open = e.open
 	}
 	if !*noSelfCheck {
 		opts.SelfCheck = func(ctx context.Context) webui.BuildInfo {

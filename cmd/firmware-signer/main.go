@@ -33,6 +33,7 @@ commands:
   status         show missing signatures (exit 1 if any, 2 on errors)
   receive        accept signatures over HTTP on a firmware server
   receive-stdio  accept one signature request on stdin (SSH forced command)
+  launcher       add a starter to the application menu
   self-check     compare this program with its GitHub release (exit 0 only if it matches)
   version        print the version
 
@@ -44,14 +45,15 @@ type env struct {
 	stdout, stderr io.Writer
 	getenv         func(string) string
 	selfCheck      func(context.Context, string) selfcheck.Result
-	syslog         func() (*slog.Logger, error) // where receive-stdio logs, never to the caller
+	open           func(link string) (func(), error) // shows the link in a browser, returns the cleanup
+	syslog         func() (*slog.Logger, error)      // where receive-stdio logs, never to the caller
 }
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	// A second signal ends a process that is stuck, for example reading stdin.
 	context.AfterFunc(ctx, stop)
-	code := run(ctx, env{os.Stdin, os.Stdout, os.Stderr, os.Getenv, selfcheck.Check, openSyslog}, os.Args[1:])
+	code := run(ctx, env{os.Stdin, os.Stdout, os.Stderr, os.Getenv, selfcheck.Check, openBrowser, openSyslog}, os.Args[1:])
 	stop()
 	os.Exit(code)
 }
@@ -69,6 +71,8 @@ func run(ctx context.Context, e env, args []string) int {
 		err = runInit(ctx, e, rest)
 	case "ui":
 		err = runUI(ctx, e, rest)
+	case "launcher":
+		err = runLauncher(e, rest)
 	case "status":
 		code, err = runStatus(ctx, e, rest)
 	case "receive":

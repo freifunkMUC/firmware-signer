@@ -49,8 +49,8 @@ and guard them as well.
 
 ## Sign a release
 
-1. `firmware-signer ui` prints an address and a code. Open the address in your browser and enter the code. Both are new
-   at every start.
+1. `firmware-signer ui` opens your browser and prints a code. Enter the code there. If no browser opens, use the address
+   above the code. Both are new at every start.
 2. The overview shows what waits for your signature. Pick a release.
 
    ![Overview](images/overview.png)
@@ -68,6 +68,20 @@ line to add. Send it to somebody who can edit the manifest, then press "Check ag
 worth nothing for any other manifest.
 
 End the program with "Quit" or Ctrl+C when you are done.
+
+## Start it from the menu
+
+`firmware-signer launcher` adds "Firmware Signer" to the application menu (macOS: to `~/Applications`). It opens a
+terminal, because the code is shown there and nowhere else. Run it again after moving the program.
+
+Better, on Linux and macOS: let the starter [check the program](verify.md) every time. Use full paths, and run it again for
+each new version:
+
+```sh
+firmware-signer launcher /home/alice/bin/run-verified.sh v1.0.0 /home/alice/bin/firmware-signer_linux_amd64 ui
+```
+
+To remove it, delete the files it names.
 
 ## What to look at
 

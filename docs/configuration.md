@@ -63,6 +63,10 @@ confirmation, and so does any change of `Makefile` and `site.mk` other than rele
 | `"source_tag": "v{version}"` | the tag is not called like the version in the manifest (`~` always becomes `-`) |
 | `"source_dir": "sites/example"` | `site.conf` is not in the top directory |
 
+## Browser
+
+`ui` opens the default browser. `-no-browser` turns that off; without a desktop or over SSH it only prints the address.
+
 ## Local address
 
 `listen` changes the address of the web interface, by default `127.0.0.1:0`: a free port on your own device. Other

@@ -38,6 +38,8 @@ type Options struct {
 	Destinations []dest.Destination
 	Logger       *slog.Logger
 	Version      string
+	// Open shows the link in the user's browser and returns what cleans up at the end; nil: only print it.
+	Open func(link string) (func(), error)
 	// SelfCheck compares the running binary with its release; nil means a development build.
 	SelfCheck func(context.Context) webui.BuildInfo
 }
@@ -60,6 +62,8 @@ type Server struct {
 	changes func(ctx context.Context, src changes.Source, from, to string) (changes.Info, error)
 	confs   map[string]map[string]manifest.Policy // by version, guarded by revMu
 	site    func(ctx context.Context, src changes.Source, version string) (map[string][]byte, error)
+
+	open func(link string) (func(), error)
 
 	selfCheck func(context.Context) webui.BuildInfo
 	checked   chan struct{} // closed once build is final
@@ -111,7 +115,7 @@ func New(o Options) (*Server, error) {
 		source: o.Config.Source(), changes: changes.Client{}.Compare, site: changes.Client{}.Site,
 		confs: map[string]map[string]manifest.Policy{},
 
-		selfCheck: o.SelfCheck, checked: make(chan struct{}),
+		open: o.Open, selfCheck: o.SelfCheck, checked: make(chan struct{}),
 		build: webui.BuildInfo{Version: o.Version, State: buildChecking},
 	}
 	if o.SelfCheck == nil {
@@ -188,8 +192,18 @@ func (s *Server) Run(ctx context.Context) error {
 	s.auth = newAuth(port)
 	ctx, s.stop = context.WithCancel(ctx)
 	defer s.stop()
-	fmt.Fprintf(s.out, "Open this link once, in your own browser:\n\n  http://%s/?token=%s\n\nThen enter this code there: %s\n"+
-		"This is the only thing you ever type in. Never enter or upload your private key.\n\n", s.host, s.auth.token, s.auth.code)
+	link := fmt.Sprintf("http://%s/?token=%s", s.host, s.auth.token)
+	fmt.Fprintf(s.out, "Open this link once, in your own browser:\n\n  %s\n\nThen enter this code there: %s\n"+
+		"This is the only thing you ever type in. Never enter or upload your private key.\n\n", link, s.auth.code)
+	if s.open != nil {
+		cleanup, err := s.open(link)
+		defer cleanup()
+		if err != nil {
+			fmt.Fprintf(s.out, "The browser was not opened (%v), use the link above.\n\n", err)
+		} else {
+			fmt.Fprint(s.out, "Your browser should open it now. If not, use the link above.\n\n")
+		}
+	}
 	if s.selfCheck != nil {
 		go s.checkBuild(ctx)
 	}
