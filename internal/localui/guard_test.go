@@ -71,8 +71,8 @@ func TestHostCheck(t *testing.T) {
 	a := newWorld(t).start()
 	_, port, _ := strings.Cut(a.s.host, ":")
 	link, _ := url.Parse(a.link)
-	for _, host := range []string{"attacker.example:" + port, "127.0.0.1:" + port, "localhost:" + port,
-		"fw-0.localhost:" + port, a.s.host + ".", strings.ToUpper(a.s.host)} {
+	for _, host := range []string{"attacker.example:" + port, "127.0.0.2:" + port, "localhost:" + port,
+		"fw-0.localhost:" + port, a.s.host + ".", "x" + a.s.host, a.s.host[:len(a.s.host)-1]} {
 		for _, c := range []struct{ method, path string }{
 			{http.MethodGet, "/"}, {http.MethodPost, "/sign"}, {http.MethodGet, "/?" + link.RawQuery},
 		} {

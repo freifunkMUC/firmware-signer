@@ -141,5 +141,5 @@ func (s *Server) quit(w http.ResponseWriter, _ *http.Request) {
 	// Active "quit" hides the navigation: there is nothing left to go to.
 	s.page(w, http.StatusOK, "message", quitTitle, nil,
 		webui.Flash{Kind: "info", Text: "firmware-signer has stopped. Close this tab: another program could use this address now."})
-	s.stop() // the shutdown waits for this response
+	time.AfterFunc(time.Second, s.stop) // the browser still has to load the style of this page
 }
