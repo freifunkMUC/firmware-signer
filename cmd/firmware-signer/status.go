@@ -183,7 +183,7 @@ func cleanList(s []string) string {
 func writeText(w io.Writer, r report) error {
 	var b strings.Builder
 	if len(r.Errors) > 0 {
-		b.WriteString("Errors (the overview may be incomplete):\n")
+		b.WriteString("Errors (a signature counts only if every destination has it, so the overview may be incomplete):\n")
 		for _, e := range r.Errors {
 			fmt.Fprintf(&b, "  %s\n", clean(e))
 		}

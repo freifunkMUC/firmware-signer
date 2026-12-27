@@ -104,6 +104,9 @@ The overview says when there is one. See [updating](verify.md#updating).
 A manifest may mix versions, for example an older release for older hardware. Each group of models is then compared
 with the version it had before.
 
+If your configuration names manifests of several lines with the same branch names, they are not compared with each other. Without an
+earlier release of the same line the page says that there is nothing to compare with.
+
 ## On the command line
 
 `firmware-signer status` lists missing signatures, for all releases and per person. It needs no key. The exit code is 0

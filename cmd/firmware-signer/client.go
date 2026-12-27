@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"fmt"
+	"slices"
 
+	"github.com/freifunkMUC/firmware-signer/internal/catalog"
 	"github.com/freifunkMUC/firmware-signer/internal/config"
 	"github.com/freifunkMUC/firmware-signer/internal/dest"
 	"github.com/freifunkMUC/firmware-signer/internal/localui"
@@ -48,6 +50,10 @@ func loadClient(ctx context.Context, path string) (*client, error) {
 	}
 	c := &client{config: cfg, policies: policies}
 	for _, d := range cfg.Destinations {
+		// An ignored manifest that is gone must not fail the destination. An empty list would mean all of them.
+		if wanted := slices.DeleteFunc(slices.Clone(d.Manifests), func(m string) bool { return catalog.Ignored(m, cfg.Ignore) }); len(wanted) > 0 {
+			d.Manifests = wanted
+		}
 		destination, err := dest.New(d, policies)
 		if err != nil {
 			return nil, fmt.Errorf("destination %q: %w", d.Name, err)

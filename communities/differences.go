@@ -17,18 +17,18 @@ type Difference struct {
 	Extra        []string // only in the configuration: outdated, or added by the signer
 }
 
-// Differences compares the web destinations with those of the known communities, by their address. Matched is false if
+// Differences compares the destinations that name manifests with those of the known communities, by type and address. Matched is false if
 // there was nothing to compare.
 func Differences(c *config.Config, known []Community) (out []Difference, matched bool) {
 	for _, community := range known {
 		for _, k := range community.Config.Destinations {
-			if k.Type != config.TypeWeb {
+			if len(k.Manifests) == 0 {
 				continue
 			}
 			d := Difference{Community: community}
 			var have []string // together: somebody may have split the list
 			for i, own := range c.Destinations {
-				if own.Type == config.TypeWeb && address(own.URL) == address(k.URL) {
+				if own.Type == k.Type && len(own.Manifests) > 0 && address(own.URL) == address(k.URL) && strings.EqualFold(own.Connect, k.Connect) {
 					d.Destinations = append(d.Destinations, i)
 					have = append(have, own.Manifests...)
 				}
@@ -45,6 +45,23 @@ func Differences(c *config.Config, known []Community) (out []Difference, matched
 		}
 	}
 	return out, matched
+}
+
+// Moved finds the community whose manifests the configuration names, but at none of the destinations the community has now.
+func Moved(c *config.Config, known []Community) (Community, bool) {
+	if _, matched := Differences(c, known); matched {
+		return Community{}, false
+	}
+	for _, community := range known {
+		for _, k := range community.Config.Destinations {
+			for _, own := range c.Destinations {
+				if slices.ContainsFunc(own.Manifests, func(m string) bool { return slices.Contains(k.Manifests, m) }) {
+					return community, true
+				}
+			}
+		}
+	}
+	return Community{}, false
 }
 
 // address makes different spellings of the same server equal.

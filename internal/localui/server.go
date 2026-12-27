@@ -51,6 +51,7 @@ type Server struct {
 	policies map[string]manifest.Policy
 	dests    []dest.Destination
 	ignore   []string
+	named    []string // manifests in the configuration
 	hint     string
 	log      *slog.Logger
 	keys     *keysource.Source
@@ -111,8 +112,12 @@ func New(o Options) (*Server, error) {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
+	var named []string
+	for _, d := range o.Config.Destinations {
+		named = append(named, d.Manifests...)
+	}
 	s := &Server{
-		policies: o.Policies, dests: o.Destinations, ignore: o.Config.Ignore, hint: o.Hint,
+		policies: o.Policies, dests: o.Destinations, ignore: o.Config.Ignore, named: named, hint: o.Hint,
 		log: log, keys: keys, port: port, system: runtime.GOOS,
 		out: os.Stdout, idle: defaultIdle, now: time.Now, render: webui.Render,
 		reviews: map[string]*review{}, signed: map[string]gluonsig.Signature{},

@@ -171,21 +171,17 @@ func (s *Server) release(p string, m *manifest.Manifest, policy manifest.Policy,
 	}
 	rel.Versions = m.Versions()
 	rel.Version = strings.Join(rel.Versions, " + ")
-	// A manifest made of the signatures all copies share, evaluated like any other.
-	everywhere := *m
-	everywhere.SignatureLines = slices.Clone(m.SignatureLines)
+	var readable []catalog.Copy
 	for _, cp := range copies {
 		c := catalog.Copy{Destination: cp.name, Err: cp.err}
 		if cp.err == nil {
 			c.SHA256 = cp.m.BodySHA256()
 			c.Status = manifest.Evaluate(cp.m, policy)
-			everywhere.SignatureLines = slices.DeleteFunc(everywhere.SignatureLines, func(l string) bool {
-				return !slices.Contains(cp.m.SignatureLines, l)
-			})
+			readable = append(readable, c)
 		}
 		rel.Copies = append(rel.Copies, c)
 	}
-	rel.Status = manifest.Evaluate(&everywhere, policy)
+	rel.Status = catalog.Combine(policy, readable, differ)
 	return rel
 }
 
@@ -218,8 +214,19 @@ func (s *Server) compare(ctx context.Context, c *catalog.Catalog, rev *review) {
 	if len(found) == 0 {
 		return
 	}
-	slices.SortStableFunc(found, func(a, b *candidate) int { return b.date.Compare(a.date) })
-	rev.needOlder = m.Date.Before(found[0].date)
+	own := func(f *candidate) bool {
+		return slices.ContainsFunc(f.paths, func(p string) bool { return !s.otherLine(rev.data.Release.Path, p) })
+	}
+	slices.SortStableFunc(found, func(a, b *candidate) int {
+		if own(a) != own(b) { // the own line first
+			if own(a) {
+				return -1
+			}
+			return 1
+		}
+		return b.date.Compare(a.date)
+	})
+	rev.needOlder = own(found[0]) && m.Date.Before(found[0].date)
 	attempts := 0
 	for i, f := range found {
 		if i >= maxPredecessors || rev.before.covers(m) {
@@ -246,11 +253,18 @@ func (s *Server) compare(ctx context.Context, c *catalog.Catalog, rev *review) {
 			continue
 		}
 		rev.before.add(old)
-		if rev.data.Previous == nil {
+		if rev.data.Previous == nil && own(f) {
 			rev.data.Previous = old
 			rev.data.Added, rev.data.Removed, rev.data.Changed = diff(old.Entries, m.Entries)
 		}
 	}
+}
+
+// otherLine says whether the configuration names both manifests, in different top directories: two lines of firmware may
+// use the same branch names. Only the configuration decides, the destinations are not trusted.
+func (s *Server) otherLine(a, b string) bool {
+	top := func(p string) string { d, _, _ := strings.Cut(p, "/"); return d }
+	return top(a) != top(b) && slices.Contains(s.named, a) && slices.Contains(s.named, b)
 }
 
 func diff(old, new []manifest.Entry) (added, removed, changed []manifest.Entry) {

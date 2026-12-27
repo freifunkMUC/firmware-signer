@@ -92,8 +92,7 @@ body:
       label: How can we check that you speak for this community?
       description: >
         For example a commit or comment with a link to this issue in your source repository, by somebody who may write there,
-        or a note on your website. To change an existing community we need signatures of the new file by enough of its
-        current firmware signers, see docs/communities.md. We do not merge without it: wrong settings could show signers a firmware that is not yours.
+        or a note on your website. We do not merge without it: wrong settings could show signers a firmware that is not yours.
     validations:
       required: true
   - type: checkboxes

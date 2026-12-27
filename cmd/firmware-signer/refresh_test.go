@@ -19,14 +19,21 @@ import (
 
 const goneManifest = "gone/sysupgrade/stable.manifest"
 
-// ffmucConfig lacks the first two manifests of the community and names one of its own. The list is split.
-func ffmucConfig(t *testing.T) (config.Config, []string) {
+// webConfig lacks the first two manifests of a community without receivers and names one of its own. The list is split.
+func webConfig(t *testing.T) (config.Config, []string) {
 	t.Helper()
-	all, err := communities.All()
+	data, err := os.ReadFile("testdata/web-community.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := all[slices.IndexFunc(all, func(c communities.Community) bool { return c.ID == "ffmuc" })].Config
+	known := communities.Community{ID: "web"}
+	if err := json.Unmarshal(data, &known); err != nil {
+		t.Fatal(err)
+	}
+	before := knownCommunities
+	t.Cleanup(func() { knownCommunities = before })
+	knownCommunities = func() ([]communities.Community, error) { return []communities.Community{known}, nil }
+	c := known.Config
 	names := c.Destinations[0].Manifests
 	c.SiteConf, c.KeyFile, c.KeyCommand = "/etc/site.conf", "", []string{"sh", "-c", "pass k 2>/dev/null && true"}
 	c.Destinations = []config.Destination{
@@ -81,9 +88,9 @@ func TestRefresh(t *testing.T) {
 		"y\nY\n":   {added: true, removed: true},
 		"yy\nno\n": {},
 	} {
-		c, names := ffmucConfig(t)
+		c, names := webConfig(t)
 		after, out, text := runRefresh(t, c, answers)
-		wanted, _ := ffmucConfig(t)
+		wanted, _ := webConfig(t)
 		if want.removed {
 			wanted.Destinations[1].Manifests = wanted.Destinations[1].Manifests[1:]
 		}
@@ -105,7 +112,7 @@ func TestRefresh(t *testing.T) {
 }
 
 func TestRefreshHasNothingToDo(t *testing.T) {
-	c, names := ffmucConfig(t)
+	c, names := webConfig(t)
 	c.Destinations[1].Manifests = slices.Clone(names[:3])
 	if _, out, _ := runRefresh(t, c, "y\ny\n"); !strings.Contains(out, "Nothing to do") {
 		t.Error(out)
@@ -117,7 +124,7 @@ func TestRefreshHasNothingToDo(t *testing.T) {
 }
 
 func TestManifestHint(t *testing.T) {
-	c, names := ffmucConfig(t)
+	c, names := webConfig(t)
 	if hint := manifestHint(&c, "/a b/config.json"); !strings.Contains(hint, "2 more manifests") || !strings.Contains(hint, `-config "/a b/config.json"`) {
 		t.Error(hint)
 	}
@@ -154,7 +161,7 @@ func TestUpdateNeedsAFileInATemporaryDirectory(t *testing.T) {
 
 // The overview hides a release if an ignore pattern matches a leading directory .
 func TestHintHonoursIgnoredDirectories(t *testing.T) {
-	c, names := ffmucConfig(t)
+	c, names := webConfig(t)
 	c.Ignore = []string{"gluon-v2025.1.x_v2023.1.x"} // the directory of the two missing manifests
 	if !strings.HasPrefix(names[0], c.Ignore[0]+"/") || !strings.HasPrefix(names[1], c.Ignore[0]+"/") {
 		t.Skip("the list of the community changed")
@@ -179,7 +186,7 @@ func writeConfig(t *testing.T, c config.Config) (file string, before []byte) {
 
 // a yes that would leave a destination without manifests must not write a file that does not load any more.
 func TestRefreshWritesOnlyWhatLoads(t *testing.T) {
-	c, _ := ffmucConfig(t)
+	c, _ := webConfig(t)
 	c.Destinations[1].Manifests = []string{goneManifest} // "one" has nothing else
 	file, before := writeConfig(t, c)
 	e, _, errOut := testEnv(map[string]string{configEnv: file})
@@ -197,7 +204,7 @@ func TestRefreshWritesOnlyWhatLoads(t *testing.T) {
 
 // a configuration that is a link (dotfiles) stays one.
 func TestRefreshKeepsALink(t *testing.T) {
-	c, _ := ffmucConfig(t)
+	c, _ := webConfig(t)
 	file, before := writeConfig(t, c)
 	link := filepath.Join(t.TempDir(), "config.json")
 	if err := os.Symlink(file, link); err != nil {
@@ -234,7 +241,7 @@ func (c *cancelling) Read(p []byte) (int, error) {
 
 // after Ctrl-C nothing is written, even if a yes came before.
 func TestRefreshWritesNothingAfterTheEnd(t *testing.T) {
-	c, _ := ffmucConfig(t)
+	c, _ := webConfig(t)
 	file, before := writeConfig(t, c)
 	ctx, cancel := context.WithCancel(context.Background())
 	e, out, _ := testEnv(map[string]string{configEnv: file})
@@ -263,5 +270,66 @@ func TestUpdateExitCodes(t *testing.T) {
 		if !asked.CheckOnly || !asked.Cosign {
 			t.Error("-check or -cosign did not reach the updater")
 		}
+	}
+}
+
+// Several receivers may share an address, connect tells them apart.
+func TestRefreshTellsReceiversApart(t *testing.T) {
+	c, names := webConfig(t)
+	receiver := func(connect string, manifests []string) config.Destination {
+		return config.Destination{Name: connect, Type: config.TypeHTTP, URL: "https://signer.example.org", Connect: connect, Manifests: slices.Clone(manifests)}
+	}
+	known := communities.Community{ID: "two"}
+	known.Config.Destinations = []config.Destination{receiver("a.example.org", names), receiver("b.example.org", names)}
+	knownCommunities = func() ([]communities.Community, error) { return []communities.Community{known}, nil }
+	c.Destinations = []config.Destination{receiver("a.example.org", names), receiver("B.example.org", names[1:])}
+	got, _, _ := runRefresh(t, c, "y\n")
+	if len(got.Destinations[0].Manifests) != len(names) || !slices.Contains(got.Destinations[1].Manifests, names[0]) {
+		t.Error(got.Destinations)
+	}
+}
+
+// A community may move from a web server to receivers. The old configuration keeps working and learns about it.
+func TestMovedCommunity(t *testing.T) {
+	c, names := webConfig(t)
+	known := communities.Community{ID: "moved", Name: "Moved"}
+	known.Config.Destinations = []config.Destination{{Name: "a", Type: config.TypeHTTP, URL: "https://signer.example.org", Manifests: names}}
+	knownCommunities = func() ([]communities.Community, error) { return []communities.Community{known}, nil }
+	if hint := manifestHint(&c, "config.json"); !strings.Contains(hint, "init moved") {
+		t.Error("hint:", hint)
+	}
+	if _, out, _ := runRefresh(t, c, ""); !strings.Contains(out, "init moved") {
+		t.Error("refresh:", out)
+	}
+	c.Destinations = c.Destinations[:1] // names nothing of theirs
+	if hint := manifestHint(&c, "config.json"); hint != "" {
+		t.Error("hint:", hint)
+	}
+}
+
+// Without manifests an http destination would list everything it has.
+func TestRefreshKeepsOneManifest(t *testing.T) {
+	c, names := webConfig(t)
+	known := communities.Community{ID: "one"}
+	one := config.Destination{Name: "one", Type: config.TypeHTTP, URL: "https://signer.example.org", Manifests: names[:1]}
+	known.Config.Destinations = []config.Destination{one}
+	knownCommunities = func() ([]communities.Community, error) { return []communities.Community{known}, nil }
+	one.Manifests = []string{goneManifest}
+	c.Destinations = []config.Destination{one}
+	file := filepath.Join(t.TempDir(), "config.json")
+	before, err := json.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, before, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e, _, errOut := testEnv(map[string]string{configEnv: file})
+	e.stdin = strings.NewReader("n\ny\n")
+	if code := run(context.Background(), e, []string{"init", "-refresh"}); code == exitOK || !strings.Contains(errOut.String(), "no manifest any more") {
+		t.Error(code, errOut)
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Error("the file was changed")
 	}
 }

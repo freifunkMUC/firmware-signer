@@ -1,0 +1,23 @@
+{
+  "name": "Freifunk München",
+  "website": "https://ffmuc.net/",
+  "config": {
+    "site_conf": "https://raw.githubusercontent.com/freifunkMUC/site-ffm/HEAD/site.conf",
+    "source_repo": "freifunkMUC/site-ffm",
+    "destinations": [
+      {
+        "name": "firmware",
+        "type": "web",
+        "url": "https://firmware.ffmuc.net",
+        "manifests": [
+          "gluon-v2025.1.x_v2023.1.x/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x_v2023.1.x/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x_v2023.1.x/experimental/sysupgrade/experimental.manifest",
+          "gluon-v2025.1.x-parker/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x-parker/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x-parker/experimental/sysupgrade/experimental.manifest"
+        ]
+      }
+    ]
+  }
+}
