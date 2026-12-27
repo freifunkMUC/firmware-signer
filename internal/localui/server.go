@@ -144,6 +144,16 @@ func listenPort(listen string) (int, error) {
 	return int(n), nil
 }
 
+// noAddress reports that the system has no such address. Windows has numbers of its own for that.
+func noAddress(err error) bool {
+	for _, code := range []syscall.Errno{syscall.EADDRNOTAVAIL, syscall.EAFNOSUPPORT, 10049, 10047} {
+		if errors.Is(err, code) {
+			return true
+		}
+	}
+	return false
+}
+
 type listenFunc func(network, address string) (net.Listener, error)
 
 // listenLoopback takes the same port on both loopback addresses. A browser may try either for
@@ -159,7 +169,7 @@ func listenLoopback(port int, listen listenFunc) ([]net.Listener, int, error) {
 		switch {
 		case err == nil:
 			return []net.Listener{v4, v6}, got, nil
-		case errors.Is(err, syscall.EADDRNOTAVAIL) || errors.Is(err, syscall.EAFNOSUPPORT):
+		case noAddress(err):
 			return []net.Listener{v4}, got, nil // no IPv6 loopback, so nobody else can use it
 		}
 		v4.Close()

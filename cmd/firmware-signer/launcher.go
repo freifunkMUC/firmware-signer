@@ -123,7 +123,7 @@ func batch(command []string) (string, error) {
 		}
 		quoted[i] = `"` + strings.ReplaceAll(arg, "%", "%%") + `"`
 	}
-	return "@echo off\r\nrem " + launcherMark + "\r\n" + strings.Join(quoted, " ") + "\r\nif errorlevel 1 pause\r\n", nil
+	return "@echo off\r\nchcp 65001 >nul\r\nrem " + launcherMark + "\r\n" + strings.Join(quoted, " ") + "\r\nif errorlevel 1 pause\r\n", nil
 }
 
 // desktopQuote follows the desktop entry specification: quoting inside a string value, which has escapes of its own.
