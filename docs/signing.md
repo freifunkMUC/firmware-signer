@@ -63,7 +63,6 @@ and guard them as well.
 
 4. Confirm. The tool signs exactly the manifest you saw, adds the signature on every server, reads it back and checks it.
 
-   ![Confirmation](images/ffmuc-confirm.png)
 
    ![Result](images/result.png)
 
