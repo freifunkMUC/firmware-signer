@@ -95,7 +95,9 @@ var (
 	tagRE  = regexp.MustCompile(`<[a-zA-Z/!][^>]*>`)
 	valRE  = regexp.MustCompile(`="[^"]*"`)
 	attrRE = regexp.MustCompile(`\s(href|src|action)="([^"]*)"`)
-	badRE  = regexp.MustCompile(`(?i)^<(style|iframe|object|embed|base|img|svg)\b|\sstyle\s*=|\son[a-z]+\s*=`)
+	// relative, because every address starts with a secret path
+	localRE = regexp.MustCompile(`^(\./|[a-z]+|static/[a-z.]+)$`)
+	badRE   = regexp.MustCompile(`(?i)^<(style|iframe|object|embed|base|img|svg)\b|\sstyle\s*=|\son[a-z]+\s*=`)
 )
 
 // checkSafe asserts what the CSP and the escaping promise. Escaped text holds no "<".
@@ -108,12 +110,12 @@ func checkSafe(t *testing.T, out string) {
 		}
 		if strings.HasPrefix(strings.ToLower(tag), "<script") {
 			scripts++
-			if tag != `<script src="/static/app.js" defer>` {
+			if tag != `<script src="static/app.js" defer>` {
 				t.Errorf("unexpected script: %.200s", tag)
 			}
 		}
 		for _, a := range attrRE.FindAllStringSubmatch(tag, -1) {
-			local := strings.HasPrefix(a[2], "/") && !strings.HasPrefix(a[2], "//") || releaseLink(a[2]) != "" || sourceLink(a[2]) != ""
+			local := localRE.MatchString(a[2]) || releaseLink(a[2]) != "" || sourceLink(a[2]) != ""
 			if !local && a[2] != "#main" {
 				t.Errorf("URL not local: %s=%.100q", a[1], a[2])
 			}
@@ -150,7 +152,7 @@ func TestEmpty(t *testing.T) {
 		for _, d := range datas {
 			out := render(t, page, Page{Data: d})
 			checkSafe(t, out)
-			if strings.Contains(out, `action="/sign"`) || strings.Contains(out, "✓ Done") {
+			if strings.Contains(out, `action="sign"`) || strings.Contains(out, "✓ Done") {
 				t.Errorf("%s offers signing or success without data", page)
 			}
 		}
@@ -183,7 +185,7 @@ func TestSignForm(t *testing.T) {
 	base := fixtures("v2026.2.0", "stable", "alice", "example-router")["review"]
 	d := base.Data.(ReviewData)
 	out := render(t, "review", base)
-	for _, want := range []string{`action="/sign"`, `name="csrf" value="csrf-token"`, `name="review_id" value="review-1"`,
+	for _, want := range []string{`action="sign"`, `name="csrf" value="csrf-token"`, `name="review_id" value="review-1"`,
 		`name="body_sha256" value="` + d.Manifest.BodySHA256() + `"`, `name="confirm"`, `name="allow_older"`, `name="allow_unreachable"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %s", want)
@@ -204,7 +206,7 @@ func TestSignForm(t *testing.T) {
 		c := d
 		change(&c)
 		base.Data = c
-		if strings.Contains(render(t, "review", base), `action="/sign"`) {
+		if strings.Contains(render(t, "review", base), `action="sign"`) {
 			t.Errorf("%s: sign form shown", name)
 		}
 	}
@@ -270,7 +272,7 @@ func TestReleaseLink(t *testing.T) {
 
 func TestRetryOnlyForFailed(t *testing.T) {
 	out := render(t, "result", fixtures("v1", "stable", "broken", "m")["result"])
-	if n := strings.Count(out, `action="/retry"`); n != 1 || !strings.Contains(out, `name="destination" value="broken.example.org"`) {
+	if n := strings.Count(out, `action="retry"`); n != 1 || !strings.Contains(out, `name="destination" value="broken.example.org"`) {
 		t.Errorf("retry forms: %d", n)
 	}
 }
@@ -341,7 +343,7 @@ func TestDump(t *testing.T) {
 		if page == "overview" {
 			p.Build.State = "modified"
 		}
-		out := strings.ReplaceAll(render(t, page, p), `"/static/`, `"static/`)
+		out := render(t, page, p)
 		if err := os.WriteFile(filepath.Join(*dump, page+".html"), []byte(out), 0o600); err != nil {
 			t.Fatal(err)
 		}

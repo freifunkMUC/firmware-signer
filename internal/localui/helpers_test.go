@@ -223,6 +223,7 @@ type app struct {
 	client *http.Client
 	base   string // http://host
 	link   string
+	origin string
 	csrf   string
 	cancel context.CancelFunc
 	done   chan error
@@ -272,6 +273,8 @@ func (w *world) start(options ...func(*Options)) *app {
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(5 * time.Millisecond) {
 		if m := link.FindStringSubmatch(w.out.String()[before:]); m != nil {
 			a.link, a.base = m[0], "http://"+m[1]
+			a.origin, _, _ = strings.Cut(m[1], "/")
+			a.origin = "http://" + a.origin
 			break
 		}
 		if time.Now().After(deadline) {
@@ -318,7 +321,7 @@ func (a *app) request(method, path string, form url.Values) *http.Request {
 	}
 	if method == http.MethodPost {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		req.Header.Set("Origin", a.base)
+		req.Header.Set("Origin", a.origin)
 		req.Header.Set("Sec-Fetch-Site", "same-origin")
 	}
 	req.AddCookie(&http.Cookie{Name: a.s.auth.cookie, Value: a.s.auth.session})

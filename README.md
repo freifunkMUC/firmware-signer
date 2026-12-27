@@ -12,9 +12,10 @@ Sign [Gluon](https://gluon.readthedocs.io/) firmware for the autoupdater in a we
 
 ## Never give your key to a page
 
-This tool never asks for your key. There is no field to upload or paste it, and its address always ends in
-`.localhost`, which is your own device. **A page that asks for the secret is a fake.** Before you give a signing key to
-any program, also to this one: who sent you there, and did you [check the download](docs/verify.md)?
+This tool never asks for your key. There is no field to upload or paste it, and its address is always your own device:
+`http://fw-….localhost:…` or, on macOS, `http://127.0.0.1:…`. **A page that asks for the secret is a fake.** Before you
+give a signing key to any program, also to this one: who sent you there, and did you
+[check the download](docs/verify.md)?
 
 ## Quick start
 

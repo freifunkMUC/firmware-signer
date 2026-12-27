@@ -96,7 +96,7 @@ func (s *Server) routes() *http.ServeMux {
 
 // handler puts every check in front of the routes, so that a new route cannot forget one.
 func (s *Server) handler(active func()) http.Handler {
-	mux := s.routes()
+	inner := http.StripPrefix(s.base, s.guarded(active))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for name, value := range securityHeaders {
 			w.Header().Set(name, value)
@@ -106,6 +106,19 @@ func (s *Server) handler(active func()) http.Handler {
 			forbid(w, "unknown host name")
 			return
 		}
+		first, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
+		if !same("/"+first, s.base) || r.URL.RawPath != "" {
+			forbid(w, "unknown address: open the link printed by firmware-signer")
+			return
+		}
+		inner.ServeHTTP(w, r)
+	})
+}
+
+// guarded is behind the secret path, which is cut off here.
+func (s *Server) guarded(active func()) http.Handler {
+	mux := s.routes()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet && r.URL.Path == "/" && r.URL.Query().Has("token") {
 			s.askCode(w, r)
 			return
@@ -188,7 +201,7 @@ func (s *Server) askCode(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.auth.used {
 		if c, err := r.Cookie(s.auth.cookie); err == nil && same(c.Value, s.auth.session) {
-			http.Redirect(w, r, "/", http.StatusSeeOther)
+			http.Redirect(w, r, s.base+"/", http.StatusSeeOther)
 			return
 		}
 		s.log.Warn("the one-time link was opened again; if that was not you, stop the program")
@@ -226,11 +239,13 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.auth.used = true
-	http.SetCookie(w, &http.Cookie{
-		Name: s.auth.cookie, Value: s.auth.session, Path: "/",
-		HttpOnly: true, SameSite: http.SameSiteStrictMode,
-	})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.SetCookie(w, s.cookie(s.auth.session, 0))
+	http.Redirect(w, r, s.base+"/", http.StatusSeeOther)
+}
+
+func (s *Server) cookie(value string, maxAge int) *http.Cookie {
+	return &http.Cookie{Name: s.auth.cookie, Value: value, Path: s.base + "/", MaxAge: maxAge,
+		HttpOnly: true, SameSite: http.SameSiteStrictMode}
 }
 
 func forbid(w http.ResponseWriter, reason string) {

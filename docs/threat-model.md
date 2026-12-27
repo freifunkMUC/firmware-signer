@@ -2,8 +2,8 @@
 
 ## The rule for signers
 
-**The tool never asks for the key.** There is no upload or paste field, the address always ends in `.localhost`, and any page
-that asks for the secret is a fake. Think twice before giving a signing key to any page or program.
+**The tool never asks for the key.** There is no upload or paste field, the address is always your own device (`fw-….localhost`,
+on macOS `127.0.0.1`), and any page that asks for the secret is a fake. Think twice before giving a signing key to any page or program.
 
 ## Assets
 
@@ -31,8 +31,11 @@ your terminal. The browser is started with the name of a short-lived file that o
 can see command lines. After five wrong codes the program ends. The key file must be readable by you only; the system and
 administrators are exempt on Windows.
 
-Does not: browsers send cookies to every port of a host. Another user who knows the link and brings your browser to a
-page on another port gets your session and can sign with an unlocked key, though never read it. Use a device of your own.
+Browsers send cookies to every port of a host. The session cookie is therefore limited to a random path, and outside of
+macOS to a random host name as well: a page on another port does not get it without knowing them.
+
+Does not: another user who knows the link and brings your browser to a page on another port gets your session and
+can sign with an unlocked key, though never read it. Use a device of your own.
 Once the program has ended, another program can take over its port and answer in a tab that is still open. Close
 the tab, and never enter a key anywhere. An administrator of the device can read everything.
 

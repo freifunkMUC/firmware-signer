@@ -11,11 +11,11 @@
 {{if .Verified}}<span class="badge border text-body">✓ verified</span>{{else}}<span class="badge text-bg-warning">! not verified</span>{{end}}</div>
 {{if .Error}}<div class="small mt-1"><bdi>{{clean .Error}}</bdi></div>{{end}}
 {{if and (eq .Result "by hand") (not .Verified)}}<div class="small mt-1">This server is only read. Send the signature below to whoever maintains it: it belongs at the end of the manifest, on a line of its own.</div>{{end}}
-{{if and $d.ReviewID (or .Error (not .Verified))}}<form method="post" action="/retry" class="mt-2"><input type="hidden" name="csrf" value="{{$p.CSRF}}"><input type="hidden" name="review_id" value="{{$d.ReviewID}}"><input type="hidden" name="destination" value="{{.Name}}"><button class="btn btn-sm btn-primary" type="submit">{{if eq .Result "by hand"}}Check again{{else}}Retry{{end}}<span class="visually-hidden"> {{clean .Name}}</span></button></form>{{end}}
+{{if and $d.ReviewID (or .Error (not .Verified))}}<form method="post" action="retry" class="mt-2"><input type="hidden" name="csrf" value="{{$p.CSRF}}"><input type="hidden" name="review_id" value="{{$d.ReviewID}}"><input type="hidden" name="destination" value="{{.Name}}"><button class="btn btn-sm btn-primary" type="submit">{{if eq .Result "by hand"}}Check again{{else}}Retry{{end}}<span class="visually-hidden"> {{clean .Name}}</span></button></form>{{end}}
 </li>{{else}}<li class="list-group-item text-body-secondary">No destination was written.</li>{{end}}</ul></section>
 {{if $d.Signature}}<section class="card shadow-sm mb-3" aria-labelledby="sigh"><div class="card-body">
 <h2 class="h6" id="sigh">Signature</h2>
 <p class="small text-body-secondary mb-1">Public by design; it can be added by hand, as the last line of the manifest.</p>
 <code class="hash d-block" data-copy="{{$d.Signature}}">{{clean $d.Signature}}</code></div></section>{{end}}
-<a class="btn btn-outline-secondary" href="/">Back to the overview</a>
+<a class="btn btn-outline-secondary" href="./">Back to the overview</a>
 {{end}}

@@ -3,17 +3,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{{clean .Title}} – Firmware Signer</title>
-<link rel="icon" href="/static/favicon.ico">
-<link rel="stylesheet" href="/static/bootstrap.min.css">
-<link rel="stylesheet" href="/static/app.css">
-<script src="/static/app.js" defer></script></head>
+<link rel="icon" href="static/favicon.ico">
+<link rel="stylesheet" href="static/bootstrap.min.css">
+<link rel="stylesheet" href="static/app.css">
+<script src="static/app.js" defer></script></head>
 <body class="d-flex flex-column min-vh-100">
 <a class="visually-hidden-focusable p-2" href="#main">Skip to content</a>
 <nav class="navbar bg-body border-bottom" aria-label="Main"><div class="container gap-2">
-{{if eq .Active "quit"}}<span class="navbar-brand">Firmware Signer</span>{{else}}<a class="navbar-brand d-flex align-items-center gap-2" href="/"{{if eq .Active "overview"}} aria-current="page"{{end}}><span>Firmware Signer <span class="fw-normal text-body-secondary small ms-1 d-none d-sm-inline">Gluon manifests</span></span></a>{{end}}
+{{if eq .Active "quit"}}<span class="navbar-brand">Firmware Signer</span>{{else}}<a class="navbar-brand d-flex align-items-center gap-2" href="./"{{if eq .Active "overview"}} aria-current="page"{{end}}><span>Firmware Signer <span class="fw-normal text-body-secondary small ms-1 d-none d-sm-inline">Gluon manifests</span></span></a>{{end}}
 {{if and .CSRF (ne .Active "quit")}}<div class="d-flex gap-2">
-<form method="post" action="/refresh"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm btn-outline-secondary" type="submit">Refresh</button></form>
-<form method="post" action="/quit"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm btn-outline-secondary" type="submit">Quit</button></form>
+<form method="post" action="refresh"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm btn-outline-secondary" type="submit">Refresh</button></form>
+<form method="post" action="quit"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm btn-outline-secondary" type="submit">Quit</button></form>
 </div>{{end}}
 </div></nav>
 <main id="main" class="container flex-grow-1 py-4"><div class="row justify-content-center"><div class="col-lg-8 col-xl-7">

@@ -88,7 +88,11 @@ func TestRealBrowser(t *testing.T) {
 	}
 	seen := make(chan string, 9)
 	go http.Serve(l, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { seen <- r.Host + r.RequestURI }))
-	want := fmt.Sprintf("fw-0123456789abcdef.localhost:%d/?token=ff", l.Addr().(*net.TCPAddr).Port)
+	host := "fw-0123456789abcdef.localhost" // like hostName in internal/localui
+	if runtime.GOOS == "darwin" {
+		host = "127.0.0.1"
+	}
+	want := fmt.Sprintf("%s:%d/0a/?token=ff", host, l.Addr().(*net.TCPAddr).Port)
 	remove, err := openBrowser("http://" + want)
 	defer remove()
 	if err != nil {
@@ -101,16 +105,6 @@ func TestRealBrowser(t *testing.T) {
 		}
 	case <-time.After(45 * time.Second):
 		t.Error("the browser did not ask for the page")
-		addrs, err := net.LookupHost("fw-0123456789abcdef.localhost")
-		t.Logf("the system resolves the name to %q, %v", addrs, err)
-		remove, err := openBrowser("http://" + l.Addr().String() + "/plain")
-		defer remove()
-		select {
-		case got := <-seen:
-			t.Logf("without the name it works: %q %v", got, err)
-		case <-time.After(45 * time.Second):
-			t.Log("it does not work without the name either")
-		}
 	}
 }
 

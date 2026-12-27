@@ -29,11 +29,11 @@ func TestOneTimeLink(t *testing.T) {
 		t.Fatal("the code page gives something away")
 	}
 	first := a.login(a.s.auth.code)
-	if first.status != http.StatusSeeOther || first.header.Get("Location") != "/" {
+	if first.status != http.StatusSeeOther || first.header.Get("Location") != a.s.base+"/" {
 		t.Fatal(first.status, first.header)
 	}
 	cookie := first.header.Get("Set-Cookie")
-	for _, want := range []string{cookiePrefix, "HttpOnly", "SameSite=Strict", "Path=/"} {
+	for _, want := range []string{cookiePrefix, "HttpOnly", "SameSite=Strict", "Path=" + a.s.base + "/;"} {
 		if !strings.Contains(cookie, want) {
 			t.Fatal("cookie lacks", want)
 		}
@@ -93,8 +93,8 @@ func TestCrossSiteRequests(t *testing.T) {
 		{"Sec-Fetch-Site", "none", "same-origin"},
 		{"Origin", "", "origin"},
 		{"Origin", "http://attacker.example", "origin"},
-		{"Origin", other.base, "origin"},
-		{"Origin", strings.Replace(a.base, "http:", "https:", 1), "origin"},
+		{"Origin", other.origin, "origin"},
+		{"Origin", strings.Replace(a.origin, "http:", "https:", 1), "origin"},
 	}
 	for _, path := range posts {
 		for _, c := range cases {
@@ -199,5 +199,31 @@ func TestCodeGuessing(t *testing.T) {
 		a.done <- err
 	case <-time.After(5 * time.Second):
 		t.Fatal("still running after too many wrong codes")
+	}
+}
+
+// On macOS the host is the same for every local web server, so only the path keeps the cookie away from them.
+func TestSecretPath(t *testing.T) {
+	a := newWorld(t).start()
+	for _, base := range []string{"", "/" + strings.Repeat("0", 32), a.s.base + "0", "/." + a.s.base, "/%2e" + a.s.base} {
+		for _, path := range []string{"/", "/static/app.css", "/?" + a.link[strings.Index(a.link, "token="):], "/sign"} {
+			req := a.request(http.MethodGet, "/", nil)
+			u, err := url.Parse(a.origin + base + path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.URL = u
+			r := a.do(req)
+			a.refused(r, http.StatusForbidden, "unknown address")
+			if strings.Contains(r.body, a.s.base[1:]) {
+				t.Fatal("the answer names the secret path")
+			}
+		}
+	}
+	if a.s.base == newWorld(t).start().s.base || len(a.s.base) != 33 {
+		t.Fatal("not random", a.s.base)
+	}
+	if hostName("darwin") != "127.0.0.1" || !strings.HasSuffix(hostName("linux"), ".localhost") {
+		t.Fatal("wrong name")
 	}
 }
