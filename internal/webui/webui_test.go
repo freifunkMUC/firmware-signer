@@ -290,6 +290,42 @@ func TestFilter(t *testing.T) {
 	}
 }
 
+// Complete releases can lack a signer as well, and who signed everything is still listed.
+func TestFilterBySigner(t *testing.T) {
+	rel := func(path, branch string, signed, missing []manifest.Signer) catalog.Release {
+		return catalog.Release{Path: path, Branch: branch, Version: path, Status: manifest.Status{SignedBy: signed, Missing: missing, Complete: true}}
+	}
+	all := []catalog.Release{
+		rel("s", "stable", signers("alice", "bob"), signers("carol")),
+		rel("t", "testing", signers("alice"), signers("bob", "carol"))}
+	for filter, want := range map[string]struct {
+		has   []string
+		shown int
+	}{
+		"":                             {[]string{">alice (0)<", ">bob (1)<", ">carol (2)<"}, 2},
+		"missing=carol":                {[]string{">carol (2)<", "card shadow-sm\" open>"}, 2},
+		"missing=bob":                  {[]string{">bob (1)<"}, 1},
+		"missing=alice":                {[]string{"<bdi>alice</bdi> has signed every release."}, 0},
+		"missing=bob&branch=stable":    {[]string{">bob (0)<", "has signed every release of <bdi>stable</bdi>"}, 0},
+		"missing=nobody":               {[]string{"No release matches this filter"}, 0},
+		"missing=carol&branch=testing": {[]string{">carol (1)<", ">alice (0)<"}, 1},
+	} {
+		out := render(t, "overview", Page{Data: OverviewData{Catalog: &catalog.Catalog{Releases: all}, Others: all, Filter: filter}})
+		for _, h := range want.has {
+			if !strings.Contains(out, h) {
+				t.Errorf("filter %q lacks %q", filter, h)
+			}
+		}
+		if n := strings.Count(out, `name="path" value=`); n != want.shown {
+			t.Errorf("filter %q shows %d releases, want %d", filter, n, want.shown)
+		}
+	}
+	broken := &catalog.Catalog{Releases: all, Errors: []catalog.DestinationError{{Destination: "d"}}}
+	if out := render(t, "overview", Page{Data: OverviewData{Catalog: broken, Others: all, Filter: "missing=alice"}}); strings.Contains(out, "has signed every release") {
+		t.Error("claimed although a destination could not be read")
+	}
+}
+
 func TestRenderErrorsWriteNothing(t *testing.T) {
 	for _, tc := range []struct {
 		page string
@@ -385,8 +421,15 @@ func TestSignatureCount(t *testing.T) {
 }
 
 func TestNothingToSign(t *testing.T) {
-	done := OverviewData{Catalog: &catalog.Catalog{Releases: []catalog.Release{{}}}}
-	if out := render(t, "overview", Page{Data: done}); !strings.Contains(out, "Nothing needs a signature") || strings.Contains(out, "No manifests found") {
+	all := []catalog.Release{{Path: "p", Status: manifest.Status{SignedBy: signers("alice"), Complete: true}}}
+	done := OverviewData{Catalog: &catalog.Catalog{Releases: all}, Others: all}
+	if out := render(t, "overview", Page{Data: done}); !strings.Contains(out, "Nothing needs a signature") || !strings.Contains(out, "Everything else (1)") ||
+		strings.Contains(out, "No manifests found") || strings.Contains(out, "Waiting for your signature") {
+		t.Error(out)
+	}
+	// An unreadable destination may hide a release that needs one.
+	done.Catalog = &catalog.Catalog{Releases: all, Errors: []catalog.DestinationError{{Destination: "d"}}}
+	if out := render(t, "overview", Page{Data: done}); strings.Contains(out, "Nothing needs a signature") {
 		t.Error(out)
 	}
 	if out := render(t, "overview", Page{Data: OverviewData{Catalog: &catalog.Catalog{}}}); !strings.Contains(out, "No manifests found") {

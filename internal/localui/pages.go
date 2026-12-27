@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/freifunkMUC/firmware-signer/internal/catalog"
-	"github.com/freifunkMUC/firmware-signer/internal/manifest"
 	"github.com/freifunkMUC/firmware-signer/internal/webui"
 )
 
@@ -87,7 +86,7 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	c := s.catalogNow(r.Context(), false)
 	branch, missing := s.filters(r.URL.Query())
 	mine := c.MissingFor(s.pub)
-	others := slices.DeleteFunc(slices.Clone(c.Incomplete()), func(rel catalog.Release) bool {
+	others := slices.DeleteFunc(slices.Clone(c.Releases), func(rel catalog.Release) bool {
 		return slices.ContainsFunc(mine, func(m catalog.Release) bool { return m.Path == rel.Path })
 	})
 	var flash []webui.Flash
@@ -102,7 +101,7 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		flash = append(flash, webui.Flash{Kind: "warning", Text: "Destination " + e.Destination + " could not be read: " + short(e.Err)})
 	}
 	s.page(w, http.StatusOK, "overview", "Overview", webui.OverviewData{
-		Catalog: c, Mine: matching(mine, branch, missing), Others: matching(others, branch, missing),
+		Catalog: c, Mine: mine, Others: others,
 		Filter: url.Values{"branch": {branch}, "missing": {missing}}.Encode(),
 		Source: s.source,
 	}, flash...)
@@ -121,13 +120,6 @@ func (s *Server) filters(q url.Values) (branch, missing string) {
 		}
 	}
 	return branch, missing
-}
-
-func matching(releases []catalog.Release, branch, missing string) []catalog.Release {
-	return slices.DeleteFunc(slices.Clone(releases), func(r catalog.Release) bool {
-		lacks := slices.ContainsFunc(r.Status.Missing, func(x manifest.Signer) bool { return x.Name == missing })
-		return branch != "" && r.Branch != branch || missing != "" && !lacks
-	})
 }
 
 // short keeps foreign error texts from filling a page or a log.

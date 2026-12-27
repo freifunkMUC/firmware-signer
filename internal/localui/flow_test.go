@@ -37,7 +37,8 @@ func TestSigningFlow(t *testing.T) {
 	}
 	page := a.lastPage()
 	over := page.Data.(webui.OverviewData)
-	if page.KeyName != "alice" || page.CSRF != a.csrf || len(over.Mine) != 1 || over.Mine[0].Path != newPath || len(over.Others) != 0 {
+	if page.KeyName != "alice" || page.CSRF != a.csrf || len(over.Mine) != 1 || over.Mine[0].Path != newPath ||
+		len(over.Others) != 1 || over.Others[0].Path != oldPath {
 		t.Fatalf("overview: %+v %+v", page, over)
 	}
 	d := a.open(newPath)

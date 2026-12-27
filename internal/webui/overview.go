@@ -1,8 +1,10 @@
 package webui
 
 import (
+	"maps"
 	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/freifunkMUC/firmware-signer/internal/catalog"
 )
@@ -11,8 +13,11 @@ type overview struct {
 	Catalog                      *catalog.Catalog
 	Mine, Incomplete, Rest       []catalog.Release
 	Branch, Missing              string
-	Branches, Signers            []string
+	Branches                     []string
+	Signers                      []signerChoice
 	Filtered, Empty, Unavailable bool
+	Done                         bool              // nothing is filtered, and no release lacks a signature
+	SignedAll                    bool              // the chosen signer lacks nowhere
 	Links                        map[string]string // version to its release page
 }
 
@@ -22,7 +27,6 @@ func newOverview(d OverviewData) overview {
 	o.Filtered = o.Branch != "" || o.Missing != ""
 	all := slices.Concat(d.Mine, d.Others)
 	if d.Catalog != nil {
-		all = slices.Concat(all, d.Catalog.Releases)
 		o.Unavailable = len(d.Catalog.Errors) > 0
 	}
 	o.Branches, o.Signers = filterChoices(all, o.Branch, o.Missing)
@@ -43,6 +47,10 @@ func newOverview(d OverviewData) overview {
 		}
 	}
 	o.Empty = len(o.Mine)+len(o.Incomplete)+len(o.Rest) == 0
+	o.Done = !o.Filtered && !o.Unavailable && len(o.Mine)+len(o.Incomplete) == 0 && len(o.Rest) > 0
+	o.SignedAll = o.Empty && !o.Unavailable && slices.ContainsFunc(o.Signers, func(s signerChoice) bool {
+		return s.Name == o.Missing && s.Missing == 0 && s.Signed > 0
+	})
 	return o
 }
 
@@ -74,16 +82,33 @@ func missing(r catalog.Release, name string) bool {
 	return false
 }
 
-// filterChoices lists what can be picked, including the current choice.
-func filterChoices(rs []catalog.Release, branch, signer string) (branches, signers []string) {
-	branches, signers = []string{branch}, []string{signer}
+// signerChoice is a name to filter by, with the number of releases of the chosen branch it signed or lacks on.
+type signerChoice struct {
+	Name            string
+	Signed, Missing int
+}
+
+// filterChoices lists what can be picked, including the current choice: every branch, and every signer
+// of the releases, also those who signed them all.
+func filterChoices(rs []catalog.Release, branch, signer string) ([]string, []signerChoice) {
+	branches := []string{branch}
+	signers := map[string]signerChoice{signer: {Name: signer}}
 	for _, r := range rs {
 		branches = append(branches, r.Branch)
-		for _, s := range r.Status.Missing {
-			signers = append(signers, s.Name)
+		counted := branch == "" || r.Branch == branch
+		for _, s := range slices.Concat(r.Status.SignedBy, r.Status.Missing) {
+			c := signers[s.Name]
+			c.Name = s.Name
+			if counted && missing(r, s.Name) {
+				c.Missing++
+			} else if counted {
+				c.Signed++
+			}
+			signers[s.Name] = c
 		}
 	}
-	return unique(branches), unique(signers)
+	delete(signers, "")
+	return unique(branches), slices.SortedFunc(maps.Values(signers), func(a, b signerChoice) int { return strings.Compare(a.Name, b.Name) })
 }
 
 func unique(s []string) []string {
