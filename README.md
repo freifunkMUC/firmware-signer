@@ -124,8 +124,6 @@ installs anything ([how it checks](docs/verify.md#updating)). On Linux and macOS
 
 ![Review of a Freifunk München stable release: version, branch, date, models, who has signed, the manifest hash and the changes against the last complete release. Signer names are examples.](docs/images/ffmuc-review.png)
 
-![Confirmation: two checkboxes, the reminder that the key is never asked for, and the Sign button that names version and branch.](docs/images/ffmuc-confirm.png)
-
 ## Documentation
 
 | for | read |
