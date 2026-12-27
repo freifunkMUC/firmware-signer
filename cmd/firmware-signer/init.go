@@ -32,7 +32,7 @@ func runInit(ctx context.Context, e env, args []string) error {
 		if err != nil {
 			return err
 		}
-		return refresh(e, path)
+		return refresh(ctx, e, path)
 	}
 	all, err := communities.All()
 	if err != nil {

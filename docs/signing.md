@@ -85,6 +85,10 @@ firmware-signer launcher /home/alice/bin/run-verified.sh v1.0.0 /home/alice/bin/
 
 To remove it, delete the files it names.
 
+## A new version of the program
+
+The overview says when there is one. See [updating](verify.md#updating).
+
 ## What to look at
 
 - **The checksums, against a build you trust.** This is the only check of the images themselves. Build the same

@@ -58,3 +58,24 @@ func TestNewestIsOnlyAHint(t *testing.T) {
 		}
 	}
 }
+
+func TestAhead(t *testing.T) {
+	for body, want := range map[string]bool{
+		`{"status":"ahead"}`: true, `{"status":"behind"}`: false, `{"status":"diverged"}`: false,
+		`{"status":"identical"}`: false, `{}`: false, `<html>`: false, ``: false,
+	} {
+		rt := roundTrip(func(r *http.Request) (*http.Response, error) {
+			if r.URL.Host != "api.github.com" || !strings.HasSuffix(r.URL.Path, "/compare/aaa...bbb") {
+				t.Error(r.URL)
+			}
+			return reply(200, body, ""), nil
+		})
+		if err := Ahead(context.Background(), rt, "aaa", "bbb"); (err == nil) != want {
+			t.Errorf("%s: %v", body, err)
+		}
+	}
+	rt := roundTrip(func(*http.Request) (*http.Response, error) { return reply(403, `{"status":"ahead"}`, ""), nil })
+	if Ahead(context.Background(), rt, "aaa", "bbb") == nil {
+		t.Error("accepted an error")
+	}
+}

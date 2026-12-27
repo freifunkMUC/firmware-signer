@@ -88,10 +88,13 @@ and missing. It does not change what routers accept. Receivers only read a local
 
 `update` never installs without a question and never starts the new file. The program you already checked asks `gh` or
 cosign whether the release workflow built the new file from the tag and the commit it names, and links the changes up to
-exactly that commit, wherever the tag points by then.
+exactly that commit, wherever the tag points by then. It refuses a commit that does not continue the installed one, because
+the link would then not show what is missing.
 
 Does not: judge the changes. **Whoever answers yes without reading them trusts everybody who can push and tag.** Whoever
-controls the connection or the release page can hide that there is an update, but not offer an older one as new.
+controls the connection or the release page can hide an update, or name an earlier one as the latest. The answer of `gh` or
+cosign counts for as much as these programs, their settings and your `PATH`. That one commit continues the other is what
+GitHub says.
 
 ### The self-check
 

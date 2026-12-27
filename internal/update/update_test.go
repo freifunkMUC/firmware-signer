@@ -33,13 +33,14 @@ type world struct {
 	latest   string
 	verifier error
 	verified []string
+	status   string // of the new commit against the old one
 	tools    []string
 	out      strings.Builder
 	Updater
 }
 
 func newWorld(t *testing.T) *world {
-	w := &world{t: t, latest: "v0.2.0", tools: []string{"gh"}, file: filepath.Join(t.TempDir(), "firmware-signer")}
+	w := &world{t: t, latest: "v0.2.0", status: "ahead", tools: []string{"gh"}, file: filepath.Join(t.TempDir(), "firmware-signer")}
 	if err := os.WriteFile(w.file, []byte("firmware-signer v0.1.0 "+oldCommit), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -97,6 +98,8 @@ func (w *world) serve(r *http.Request) (*http.Response, error) {
 	if r.URL.String() == base+"latest" {
 		resp.StatusCode = http.StatusFound
 		resp.Header.Set("Location", base+"tag/"+w.latest)
+	} else if r.URL.Host == "api.github.com" && strings.HasSuffix(r.URL.Path, "/compare/"+oldCommit+"..."+newCommit) {
+		resp.StatusCode, resp.Body = http.StatusOK, io.NopCloser(strings.NewReader(`{"status":"`+w.status+`"}`))
 	} else if name, ok := strings.CutPrefix(r.URL.String(), base+"download/"+w.latest+"/"); ok && w.files[name] != "" {
 		resp.StatusCode, resp.Body = http.StatusOK, io.NopCloser(strings.NewReader(w.files[name]))
 	}
@@ -166,6 +169,11 @@ func TestRefusals(t *testing.T) {
 		"no commit":          func(w *world) { w.offer("firmware-signer v0.2.0 none") },
 		"another program":    func(w *world) { w.offer("other v0.2.0 " + newCommit) },
 		"no latest release":  func(w *world) { w.latest = "../evil" },
+		"older source":       func(w *world) { w.status = "behind" },
+		"other source":       func(w *world) { w.status = "diverged" },
+		"same source":        func(w *world) { w.status = "identical" },
+		"no comparison":      func(w *world) { w.status = "" },
+		"for another system": func(w *world) { w.goos = "darwin" },
 		"offline": func(w *world) {
 			w.transport = roundTrip(func(*http.Request) (*http.Response, error) { return nil, errors.New("offline") })
 		},
@@ -205,6 +213,22 @@ func TestOnlyWithAYes(t *testing.T) {
 	w.untouched()
 }
 
+type changing struct{ then func() }
+
+func (c changing) Read(p []byte) (int, error) { c.then(); return copy(p, "y\n"), io.EOF }
+
+func TestChangedDuringTheQuestion(t *testing.T) {
+	w := newWorld(t)
+	w.In = changing{func() {
+		if err := os.WriteFile(w.file, []byte("firmware-signer v0.3.0 "+oldCommit), 0o755); err != nil {
+			t.Error(err)
+		}
+	}}
+	if err := w.Run(t.Context(), w.file); err == nil || !strings.Contains(w.read(w.file), "v0.3.0") {
+		t.Error("a newer program was replaced:", err)
+	}
+}
+
 func TestNothingNewer(t *testing.T) {
 	for _, latest := range []string{"v0.1.0", "v0.0.9"} {
 		w := newWorld(t)
@@ -226,12 +250,12 @@ func TestCheckOnly(t *testing.T) {
 }
 
 func TestOwnBuildsStay(t *testing.T) {
-	for _, program := range []string{"(devel) " + oldCommit, "v0.1.1-0.20261227120000-abcdefabcdef " + oldCommit, "v0.1.0 " + oldCommit + " modified"} {
+	for _, program := range []string{"(devel) " + oldCommit, "v0.1.1-0.20261227120000-abcdefabcdef " + oldCommit, "v0.1.0 " + oldCommit + " modified", "v0.1.0 none"} {
 		w := newWorld(t)
 		if err := os.WriteFile(w.file, []byte("firmware-signer "+program), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := w.Run(t.Context(), w.file); err == nil || !strings.Contains(err.Error(), "not built from a release") {
+		if err := w.Run(t.Context(), w.file); err == nil || !strings.Contains(err.Error(), "not a file of a release") {
 			t.Error(program, err)
 		}
 	}
@@ -242,7 +266,7 @@ func TestKeptVersion(t *testing.T) {
 	if err := os.WriteFile(w.file+".old", []byte("my notes"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.Run(t.Context(), w.file); err == nil || w.read(w.file+".old") != "my notes" || !strings.Contains(w.read(w.file), "v0.1.0") {
+	if err := w.Run(t.Context(), w.file); err == nil || len(w.verified) > 0 || w.read(w.file+".old") != "my notes" || !strings.Contains(w.read(w.file), "v0.1.0") {
 		t.Error("a file that is not ours was replaced:", err)
 	}
 	w = newWorld(t)
@@ -261,11 +285,12 @@ func TestReplaceByRenaming(t *testing.T) { // as on Windows
 		t.Fatal(err)
 	}
 	w.goos = "windows"
-	if _, err := w.replace(w.file, filepath.Join(t.TempDir(), "missing")); err == nil {
+	kept := w.file + ".old"
+	if err := w.replace(w.file, kept, filepath.Join(t.TempDir(), "missing")); err == nil {
 		t.Error("no error")
 	}
 	w.untouched()
-	if kept, err := w.replace(w.file, fresh); err != nil || w.read(w.file) != "new" || !strings.Contains(w.read(kept), "v0.1.0") {
+	if err := w.replace(w.file, kept, fresh); err != nil || w.read(w.file) != "new" || !strings.Contains(w.read(kept), "v0.1.0") {
 		t.Error(kept, err)
 	}
 }

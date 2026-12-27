@@ -1,34 +1,42 @@
 package main
 
 import (
-	"bufio"
+	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
-	"strings"
+	"slices"
 
 	"github.com/freifunkMUC/firmware-signer/communities"
+	"github.com/freifunkMUC/firmware-signer/internal/ask"
 	"github.com/freifunkMUC/firmware-signer/internal/config"
 )
 
-// manifestHint tells the user of a configuration that reads other manifests than its community names.
-func manifestHint(c *config.Config) string {
+// manifestHint tells the user of a configuration that lacks manifests of its community. Extra ones are their choice.
+func manifestHint(c *config.Config, file string) string {
 	known, err := communities.All()
 	if err != nil {
 		return ""
 	}
-	for _, d := range communities.Differences(c.Destinations, known) {
-		return fmt.Sprintf("Your configuration reads other manifests than this program knows for %s: %d are missing, %d are extra. "+
-			"To compare and take them over, quit and run: firmware-signer init -refresh", d.Community.Name, len(d.Added), len(d.Removed))
+	diffs, _ := communities.Differences(c, known)
+	for _, d := range diffs {
+		if len(d.Missing) > 0 {
+			return fmt.Sprintf("%s has %d more manifests than your configuration reads. To see and add them, quit and run: "+
+				"firmware-signer init -refresh -config %q. Those you do not want go into \"ignore\".", d.Community.Name, len(d.Missing), file)
+		}
 	}
 	return ""
 }
 
-// refresh takes over the manifest lists of the known communities after a question. It touches nothing else.
-func refresh(e env, file string) error {
-	if _, err := config.Load(file); err != nil {
+// refresh compares the manifests with those of the known communities and changes them after a question for each step.
+// Everything else keeps its value.
+func refresh(ctx context.Context, e env, file string) error {
+	loaded, err := config.Load(file)
+	if err != nil {
 		return err
 	}
 	if resolved, err := filepath.EvalSymlinks(file); err == nil {
@@ -46,46 +54,82 @@ func refresh(e env, file string) error {
 	if err != nil {
 		return err
 	}
-	diffs := communities.Differences(c.Destinations, known)
-	if len(diffs) == 0 {
+	diffs, matched := communities.Differences(loaded, known)
+	switch {
+	case !matched:
+		fmt.Fprintln(e.stdout, "No web destination has the address of a community this program knows. Nothing was compared.")
+		return nil
+	case len(diffs) == 0:
 		fmt.Fprintln(e.stdout, "The manifests are those this program knows. Nothing to do.")
 		return nil
 	}
+	answers, changed := ask.New(e.stdin), false
 	for _, d := range diffs {
-		old := &c.Destinations[d.Destination]
-		fmt.Fprintf(e.stdout, "%s, destination %s:\n", clean(d.Community.Name), clean(old.Name))
-		for _, m := range d.Added {
-			fmt.Fprintln(e.stdout, "  +", clean(m))
+		first := &c.Destinations[d.Destinations[0]]
+		if list(e.stdout, d.Community.Name+" names these, your configuration does not:", "+", d.Missing) {
+			fmt.Fprintf(e.stdout, "Add them to the destination %s? [y/N] ", clean(first.Name))
+			if answers.Yes(ctx) {
+				first.Manifests, changed = append(first.Manifests, d.Missing...), true
+			}
 		}
-		for _, m := range d.Removed {
-			fmt.Fprintln(e.stdout, "  -", clean(m))
+		if ctx.Err() == nil && list(e.stdout, "Only your configuration names these. They are outdated, or you added them:", "-", d.Extra) {
+			fmt.Fprint(e.stdout, "Remove them? [y/N] ")
+			if answers.Yes(ctx) {
+				for _, i := range d.Destinations {
+					own := &c.Destinations[i]
+					own.Manifests = slices.DeleteFunc(own.Manifests, func(m string) bool { return slices.Contains(d.Extra, m) })
+				}
+				changed = true
+			}
 		}
-		old.Manifests = d.Manifests
 	}
-	fmt.Fprintf(e.stdout, "Change %s? [y/N] ", file)
-	line, _ := bufio.NewReader(e.stdin).ReadString('\n')
-	if line = strings.ToLower(strings.TrimSpace(line)); line != "y" && line != "yes" {
-		fmt.Fprintln(e.stdout, "Nothing was changed.")
-		return nil
+	if ctx.Err() != nil || !changed {
+		fmt.Fprintln(e.stdout, "\nNothing was changed.")
+		return ctx.Err()
 	}
 	if err := c.Validate(); err != nil {
+		return fmt.Errorf("nothing was changed: %w", err)
+	}
+	var text bytes.Buffer
+	encoder := json.NewEncoder(&text)
+	encoder.SetEscapeHTML(false) // key_command stays readable
+	encoder.SetIndent("", "  ")
+	if err := encoder.Encode(c); err != nil {
 		return err
 	}
-	text, err := json.MarshalIndent(c, "", "  ")
+	if err := swap(file, text.Bytes()); err != nil {
+		return err
+	}
+	fmt.Fprintf(e.stdout, "Written again: %s\n", file)
+	return nil
+}
+
+func list(out io.Writer, title, mark string, manifests []string) bool {
+	if len(manifests) == 0 {
+		return false
+	}
+	fmt.Fprintln(out, clean(title))
+	for _, m := range manifests {
+		fmt.Fprintln(out, " ", mark, clean(m))
+	}
+	return true
+}
+
+// swap replaces a file in one step and keeps its mode.
+func swap(file string, data []byte) error {
+	st, err := os.Stat(file)
 	if err != nil {
 		return err
 	}
-	return swap(file, append(text, '\n'))
-}
-
-// swap replaces a file in one step.
-func swap(file string, data []byte) error {
-	f, err := os.CreateTemp(filepath.Dir(file), ".config-*") // readable by the user only
+	f, err := os.CreateTemp(filepath.Dir(file), ".config-*")
 	if err != nil {
 		return err
 	}
 	_, err = f.Write(data)
-	if err = errors.Join(err, f.Close()); err == nil {
+	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
+		err = os.Chmod(f.Name(), st.Mode().Perm())
+	}
+	if err == nil {
 		err = os.Rename(f.Name(), file)
 	}
 	if err != nil {

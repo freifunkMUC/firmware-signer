@@ -51,6 +51,18 @@ Every place that holds the manifests. The tool reads all of them and warns if th
 
 `"ignore": ["v2021*"]` hides old releases that nobody will sign any more.
 
+### Manifests of your community
+
+`init` copies the list of manifests of your community once. If a later version of the program knows more, the overview
+says so. This shows the difference and asks before it adds or removes anything:
+
+```sh
+firmware-signer init -refresh
+```
+
+It compares `web` destinations by their address and leaves everything else as it is. Manifests you do not want go into
+`ignore`, then nobody mentions them again.
+
 ## Source of the firmware
 
 Optional, and worth it: with the repository of your `site.conf` the review compares signers, thresholds, update servers

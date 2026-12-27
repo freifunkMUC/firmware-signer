@@ -5,8 +5,6 @@
 package update
 
 import (
-	"bufio"
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"debug/buildinfo"
@@ -23,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/freifunkMUC/firmware-signer/internal/ask"
 	"github.com/freifunkMUC/firmware-signer/internal/selfcheck"
 )
 
@@ -104,8 +103,16 @@ func (u Updater) Run(ctx context.Context, file string) error {
 	if err != nil {
 		return err
 	}
-	if !selfcheck.IsRelease(old.Version) || old.Modified {
-		return fmt.Errorf("%s was not built from a release, install one by hand: https://%s/releases", file, module)
+	// Without a commit it comes from "go install", and nothing says what changed since.
+	if !selfcheck.IsRelease(old.Version) || old.Modified || !commitPattern.MatchString(old.Commit) {
+		return fmt.Errorf("%s is not a file of a release, install one by hand: https://%s/releases", file, module)
+	}
+	if old.GOOS != u.goos || old.GOARCH != u.goarch {
+		return fmt.Errorf("%s is for %s/%s, update it there: this is %s/%s", file, old.GOOS, old.GOARCH, u.goos, u.goarch)
+	}
+	kept := file + ".old"
+	if err := u.checkKept(kept); err != nil { // before the download and the question
+		return err
 	}
 	network, cancel := context.WithTimeout(ctx, networkTimeout)
 	defer cancel()
@@ -125,24 +132,31 @@ func (u Updater) Run(ctx context.Context, file string) error {
 	// Next to the program, so that the swap is a rename, and in a directory of its own that others cannot open.
 	dir, err := os.MkdirTemp(filepath.Dir(file), ".firmware-signer-update-")
 	if err != nil {
-		return fmt.Errorf("cannot write next to the program: %w", err)
+		return fmt.Errorf("cannot write next to the program, install the release the way this one was installed: %w", err)
 	}
 	defer os.RemoveAll(dir)
 	fresh, commit, err := u.download(network, dir, tag)
 	if err != nil {
 		return err
 	}
+	// The link shows only what the new commit adds. An older or another line of source would look like no change.
+	if err := selfcheck.Ahead(network, u.transport, old.Commit, commit); err != nil {
+		return fmt.Errorf("%s does not continue the source of %s, nothing was changed: %w", tag, old.Version, err)
+	}
 	if !u.confirm(ctx, file, tag, old, commit) {
 		fmt.Fprintln(u.Out, "Nothing was changed.")
 		return ctx.Err()
 	}
-	kept, err := u.replace(file, fresh)
-	if err != nil {
+	if now, err := u.inspect(file); err != nil || now != old {
+		return fmt.Errorf("%s was changed in the meantime, run the update again", file)
+	}
+	if err := u.replace(file, kept, fresh); err != nil {
 		return err
 	}
 	fmt.Fprintf(u.Out, "\nInstalled %s. The version before is kept as %s\n"+
 		"An interface that is still running is the old one, quit and start it again.\n"+
-		"If you start the program through run-verified.sh, name this release there and in the starter:\n  %s@%s\n",
+		"If you start the program through run-verified.sh, name this release there from now on:\n  %s@%s\n"+
+		"and write a starter in the menu again, see \"firmware-signer launcher -h\".\n",
 		tag, kept, tag, commit)
 	return nil
 }
@@ -234,7 +248,11 @@ func (u Updater) runVerifier(ctx context.Context, cosign bool, file, bundle, tag
 	}
 	out, err := exec.CommandContext(ctx, path, args[1:]...).CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("%s: %w: %s", args[0], err, bytes.TrimSpace(out[max(0, len(out)-1000):]))
+		text := strings.Join(strings.Fields(string(out[max(0, len(out)-1000):])), " ")
+		if !cosign {
+			text += " (is gh logged in? \"gh auth status\" shows it; with cosign no account is needed: update -cosign)"
+		}
+		return fmt.Errorf("%s: %w: %s", args[0], err, text)
 	}
 	return nil
 }
@@ -253,61 +271,57 @@ func verifier(cosign bool, file, bundle, tag, commit string) []string {
 }
 
 func (u Updater) confirm(ctx context.Context, file, tag string, old Program, commit string) bool {
-	from := old.Version
-	if commitPattern.MatchString(old.Commit) {
-		from = old.Commit
-	}
 	fmt.Fprintf(u.Out, "Checked: %s was built by the release workflow of %s from commit %s.\n\n"+
 		"That does not show that the source is good, and the new program will read your key. Look at what changed:\n"+
 		"  https://%s/compare/%s...%s\n\nReplace %s %s by %s? [y/N] ",
-		tag, repository, commit, module, from, commit, file, old.Version, tag)
-	answer := make(chan string, 1)
-	go func() {
-		line, _ := bufio.NewReader(u.In).ReadString('\n')
-		answer <- line
-	}()
-	select {
-	case line := <-answer:
-		line = strings.ToLower(strings.TrimSpace(line))
-		return ctx.Err() == nil && (line == "y" || line == "yes")
-	case <-ctx.Done():
-		fmt.Fprintln(u.Out)
-		return false
+		tag, repository, commit, module, old.Commit, commit, file, old.Version, tag)
+	if ask.New(u.In).Yes(ctx) {
+		return true
 	}
+	fmt.Fprintln(u.Out)
+	return false
 }
 
-// replace puts fresh in the place of file and returns where the old one went.
-func (u Updater) replace(file, fresh string) (string, error) {
+// checkKept refuses to replace a file that is not an older version of the program.
+func (u Updater) checkKept(kept string) error {
+	if _, err := os.Lstat(kept); errors.Is(err, os.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	if _, err := u.inspect(kept); err != nil {
+		return fmt.Errorf("the version before would be kept as %s, but that is something else. Move it away first: %w", kept, err)
+	}
+	return nil
+}
+
+// replace puts fresh in the place of file, which becomes kept.
+func (u Updater) replace(file, kept, fresh string) error {
 	st, err := os.Stat(file)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := os.Chmod(fresh, st.Mode().Perm()); err != nil {
-		return "", err
+		return err
 	}
-	kept := file + ".old"
-	if _, err := os.Lstat(kept); err == nil {
-		if _, err := u.inspect(kept); err != nil {
-			return "", fmt.Errorf("%s is in the way: %w", kept, err)
-		}
-		if err := os.Remove(kept); err != nil {
-			return "", err
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return "", err
+	if err := u.checkKept(kept); err != nil {
+		return err
+	}
+	if err := os.Remove(kept); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("remove the version before last (if it still runs, quit it first): %w", err)
 	}
 	// With a second name for the old file there is no moment without a program. Windows does not replace a running
 	// program, but it lets it be renamed.
 	if u.goos != "windows" && os.Link(file, kept) == nil {
-		return kept, os.Rename(fresh, file)
+		return os.Rename(fresh, file)
 	}
 	if err := os.Rename(file, kept); err != nil {
-		return "", err
+		return err
 	}
 	if err := os.Rename(fresh, file); err != nil {
-		return "", errors.Join(err, os.Rename(kept, file))
+		return errors.Join(err, os.Rename(kept, file))
 	}
-	return kept, nil
+	return nil
 }
 
 func write(name string, data []byte) error {

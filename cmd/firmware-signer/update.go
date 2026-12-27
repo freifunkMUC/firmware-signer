@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"runtime"
+	"syscall"
 
 	"github.com/freifunkMUC/firmware-signer/internal/update"
 )
@@ -19,6 +22,9 @@ func runUpdate(ctx context.Context, e env, args []string) (int, error) {
 	if err := parseFlags(fs, args); err != nil {
 		return exitError, err
 	}
+	// A closed terminal must not leave the download behind.
+	ctx, stop := signal.NotifyContext(ctx, syscall.SIGHUP)
+	defer stop()
 	target := *file
 	if target == "" {
 		var err error
@@ -40,6 +46,14 @@ func runUpdate(ctx context.Context, e env, args []string) (int, error) {
 
 // temporary recognises the copy that run-verified.sh starts and removes afterwards.
 func temporary(file string) bool {
-	rel, err := filepath.Rel(os.TempDir(), file)
-	return err == nil && filepath.IsLocal(rel)
+	if rel, err := filepath.Rel(os.TempDir(), file); err == nil && filepath.IsLocal(rel) {
+		return true
+	}
+	if runtime.GOOS == "windows" {
+		return false
+	}
+	// mktemp of macOS does not always use TMPDIR. The script makes the copy 0500 in a directory with 0700.
+	st, err := os.Stat(file)
+	dir, dirErr := os.Stat(filepath.Dir(file))
+	return err == nil && dirErr == nil && st.Mode().Perm() == 0o500 && dir.Mode().Perm() == 0o700
 }

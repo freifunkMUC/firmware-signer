@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +15,11 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+)
+
+const (
+	compare    = "https://api.github.com/repos/freifunkMUC/firmware-signer/compare/"
+	maxCompare = 8 << 20
 )
 
 // GitHub serves release files from these hosts.
@@ -96,6 +102,33 @@ func Fetch(ctx context.Context, transport http.RoundTripper, tag, name string, l
 		return nil, errors.New("file too large")
 	}
 	return body, nil
+}
+
+// Ahead returns nil if commit to has everything of commit from, and more.
+func Ahead(ctx context.Context, transport http.RoundTripper, from, to string) error {
+	client := &http.Client{
+		Transport:     transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	// The files are on the first page only, and not needed.
+	resp, err := get(ctx, client, compare+from+"..."+to+"?per_page=1&page=2")
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("GitHub does not compare the two commits: status %d", resp.StatusCode)
+	}
+	var answer struct {
+		Status string `json:"status"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxCompare)).Decode(&answer); err != nil {
+		return fmt.Errorf("read the comparison: %w", err)
+	}
+	if answer.Status != "ahead" {
+		return fmt.Errorf("GitHub calls it %q instead of ahead", answer.Status)
+	}
+	return nil
 }
 
 func get(ctx context.Context, client *http.Client, address string) (*http.Response, error) {

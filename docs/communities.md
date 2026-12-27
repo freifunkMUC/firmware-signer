@@ -2,7 +2,8 @@
 
 `firmware-signer init` lists the known communities, `firmware-signer init <name>` writes a configuration for one of them
 together with a copy of its `site.conf`. Of later changes in this repository only the list of manifests
-reaches a signer who is already set up, and only when they run `firmware-signer init -refresh` and agree.
+reaches a signer who is already set up, and only when they run `firmware-signer init -refresh` and agree. It finds them by the address of the web server,
+so a new address has to be announced.
 
 ## Add or change one
 

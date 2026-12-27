@@ -18,7 +18,7 @@
 </div></nav>
 <main id="main" class="container flex-grow-1 py-4"><div class="row justify-content-center"><div class="col-lg-8 col-xl-7">
 {{if .B.Modified}}<div class="alert alert-danger" role="alert"><strong>Warning: this program does not match the published release.</strong> Do not sign with it until you have checked the file from outside, see the foot of this page.{{if .B.Detail}} <bdi>{{clean .B.Detail}}</bdi>{{end}}</div>
-{{end}}{{if .B.Newest}}<div class="alert alert-info" role="status"><strong><bdi>{{clean .B.Newest}}</bdi> is available.</strong> Quit, then run <code>firmware-signer update</code>. It checks the file, shows what changed and asks before it installs.</div>
+{{end}}{{if .B.Newest}}<div class="alert alert-info" role="status"><strong><bdi>{{clean .B.Newest}}</bdi> is available.</strong> Quit, then run <code>firmware-signer update</code>. It checks the file, shows what changed and asks before it installs. If you start with <code>run-verified.sh</code>, see <a href="https://github.com/freifunkMUC/firmware-signer/blob/main/docs/verify.md#updating" rel="noreferrer noopener">how to update</a>.</div>
 {{end}}{{if not .NoticeInline}}{{template "safety" .}}
 {{end}}{{range .Flash}}<div class="alert alert-{{kind .Kind}}" role="{{if eq .Kind "danger"}}alert{{else}}status{{end}}"><strong>{{if eq (kind .Kind) "danger"}}Error:{{else if eq (kind .Kind) "warning"}}Warning:{{else if eq (kind .Kind) "success"}}Done:{{else}}Note:{{end}}</strong> <bdi>{{clean .Text}}</bdi></div>
 {{end}}{{template "content" .}}

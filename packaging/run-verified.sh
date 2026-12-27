@@ -30,7 +30,7 @@ fi
 
 # Verify and run a private copy: the original may be swapped between the two.
 umask 077
-dir=$(mktemp -d) || die "cannot create a private directory"
+dir=$(mktemp -d "${TMPDIR:-/tmp}/run-verified.XXXXXX") || die "cannot create a private directory"
 trap 'rm -rf -- "$dir"' EXIT
 copy=$dir/firmware-signer
 cp -- "$binary" "$copy"
