@@ -141,3 +141,16 @@ func TestNoRouteAcceptsAKey(t *testing.T) {
 		}
 	}
 }
+
+func TestHints(t *testing.T) {
+	a := newWorld(t).start(func(o *Options) {
+		o.Hint = "other manifests"
+		o.SelfCheck = func(context.Context) webui.BuildInfo { return webui.BuildInfo{State: buildRelease, Newest: "v9.9.9"} }
+	})
+	<-a.s.checked
+	a.get("/")
+	page := a.lastPage()
+	if len(page.Flash) == 0 || page.Flash[0] != (webui.Flash{Kind: "info", Text: "other manifests"}) || page.Build.Newest != "v9.9.9" {
+		t.Errorf("%+v %+v", page.Flash, page.Build)
+	}
+}

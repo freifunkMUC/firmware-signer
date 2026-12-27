@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 
 	"github.com/freifunkMUC/firmware-signer/internal/config"
 	"github.com/freifunkMUC/firmware-signer/internal/dest"
@@ -29,11 +27,7 @@ func configPath(flagValue string, getenv func(string) string) (string, error) {
 	if p := getenv(configEnv); p != "" {
 		return p, nil
 	}
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "", fmt.Errorf("find the configuration directory, use -config: %w", err)
-	}
-	return filepath.Join(dir, "firmware-signer", "config.json"), nil
+	return config.DefaultPath()
 }
 
 func loadClient(ctx context.Context, path string) (*client, error) {
@@ -86,6 +80,7 @@ func runUI(ctx context.Context, e env, args []string) error {
 		Destinations: c.destinations,
 		Logger:       logger,
 		Version:      buildVersion(),
+		Hint:         manifestHint(c.config, path),
 	}
 	if !*noBrowser {
 		opts.Open = e.open

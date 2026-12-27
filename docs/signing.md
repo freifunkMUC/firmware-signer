@@ -55,11 +55,11 @@ and guard them as well.
    above the code. Both are new at every start.
 2. The overview shows what waits for your signature. Pick a release.
 
-   ![Overview](images/overview.png)
+   ![Overview](images/ffmuc-overview.png)
 
 3. Look at the review page, see [below](#what-to-look-at).
 
-   ![Review of a release](images/review.png)
+   ![Review of a release](images/ffmuc-review.png)
 
 4. Confirm. The tool signs exactly the manifest you saw, adds the signature on every server, reads it back and checks it.
 
@@ -80,10 +80,14 @@ Better, on Linux and macOS: let the starter [check the program](verify.md) every
 each new version:
 
 ```sh
-firmware-signer launcher /home/alice/bin/run-verified.sh v1.0.0 /home/alice/bin/firmware-signer_linux_amd64 ui
+firmware-signer launcher /home/alice/bin/run-verified.sh v1.0.0 /home/alice/.local/bin/firmware-signer ui
 ```
 
 To remove it, delete the files it names.
+
+## A new version of the program
+
+The overview says when there is one. See [updating](verify.md#updating).
 
 ## What to look at
 

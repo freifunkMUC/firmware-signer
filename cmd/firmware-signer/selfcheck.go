@@ -8,7 +8,7 @@ import (
 )
 
 const selfCheckCaveat = "A manipulated program can print anything here. " +
-	"packaging/run-verified.sh checks from outside, see docs/install.md."
+	"packaging/run-verified.sh checks from outside, see docs/verify.md."
 
 func runSelfCheck(ctx context.Context, e env, args []string) (int, error) {
 	if err := parseFlags(newFlagSet(e, "self-check"), args); err != nil {
@@ -19,6 +19,9 @@ func runSelfCheck(ctx context.Context, e env, args []string) (int, error) {
 		clean(r.State), clean(r.Detail), clean(r.Version), clean(r.SHA256), clean(r.ReleaseURL), selfCheckCaveat)
 	if err != nil {
 		return exitError, fmt.Errorf("write the result: %w", err)
+	}
+	if r.Newest != "" {
+		fmt.Fprintf(e.stdout, "\n%s is available, install it with: firmware-signer update\n", clean(r.Newest))
 	}
 	if r.State != selfcheck.Release {
 		return exitNotRelease, nil

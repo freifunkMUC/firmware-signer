@@ -15,13 +15,15 @@ import (
 	"syscall"
 
 	"github.com/freifunkMUC/firmware-signer/internal/selfcheck"
+	"github.com/freifunkMUC/firmware-signer/internal/update"
 )
 
-// Exit codes. 1 is "not as hoped" of status and self-check, 2 an error.
+// Exit codes. 1 is "not as hoped" of status, self-check and update -check, 2 an error.
 const (
 	exitOK         = 0
 	exitMissing    = 1
 	exitNotRelease = 1
+	exitAvailable  = 1
 	exitError      = 2
 )
 
@@ -35,6 +37,7 @@ commands:
   receive-stdio  accept one signature request on stdin (SSH forced command)
   launcher       add a starter to the application menu
   self-check     compare this program with its GitHub release (exit 0 only if it matches)
+  update         replace this program with a newer release, after checking it and asking you
   version        print the version
 
 "firmware-signer <command> -h" lists the flags of a command.
@@ -47,13 +50,14 @@ type env struct {
 	selfCheck      func(context.Context, string) selfcheck.Result
 	open           func(link string) (func(), error) // shows the link in a browser, returns the cleanup
 	syslog         func() (*slog.Logger, error)      // where receive-stdio logs, never to the caller
+	update         func(u update.Updater, ctx context.Context, file string) error
 }
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	// A second signal ends a process that is stuck, for example reading stdin.
 	context.AfterFunc(ctx, stop)
-	code := run(ctx, env{os.Stdin, os.Stdout, os.Stderr, os.Getenv, selfcheck.Check, openBrowser, openSyslog}, os.Args[1:])
+	code := run(ctx, env{os.Stdin, os.Stdout, os.Stderr, os.Getenv, selfcheck.Check, openBrowser, openSyslog, update.Updater.Run}, os.Args[1:])
 	stop()
 	os.Exit(code)
 }
@@ -81,6 +85,8 @@ func run(ctx context.Context, e env, args []string) int {
 		err = runStdio(ctx, e, rest)
 	case "self-check":
 		code, err = runSelfCheck(ctx, e, rest)
+	case "update":
+		code, err = runUpdate(ctx, e, rest)
 	case "version", "-version", "--version":
 		err = runVersion(e, rest)
 	case "help", "-h", "-help", "--help":

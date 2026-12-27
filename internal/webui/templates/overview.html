@@ -32,6 +32,7 @@
 {{if not $d.Catalog}}<div class="alert alert-info" role="status">Nothing has been read yet. Use Refresh.</div>
 {{else if and $d.Empty $d.Filtered}}<div class="alert alert-info" role="status">No release matches this filter. <a class="alert-link" href="./">Show all</a></div>
 {{else if and $d.Empty $d.Unavailable}}<div class="alert alert-warning" role="status">No releases to show, but not every destination could be read.</div>
+{{else if and $d.Empty $d.Catalog.Releases}}<div class="alert alert-info" role="status">Nothing needs a signature: every release is complete, or already has yours. <code>firmware-signer status</code> lists them.</div>
 {{else if $d.Empty}}<div class="alert alert-info" role="status">No manifests found on the destinations.</div>
 {{else}}
 <section class="card shadow-sm mb-3" aria-labelledby="mine"><div class="card-body pb-2"><h2 class="h5 mb-0" id="mine">Waiting for your signature ({{len $d.Mine}})</h2></div>

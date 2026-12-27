@@ -126,7 +126,7 @@ func TestCancelled(t *testing.T) {
 func FuzzChecksum(f *testing.F) {
 	f.Add([]byte(sum("a") + "  firmware-signer_linux_amd64\n"))
 	f.Fuzz(func(t *testing.T, sums []byte) {
-		got, err := checksum(sums, "firmware-signer_linux_amd64")
+		got, err := Checksum(sums, "firmware-signer_linux_amd64")
 		if err == nil && len(got) != 64 {
 			t.Errorf("accepted %q", got)
 		}

@@ -9,6 +9,7 @@ import (
 // BuildInfo is what the program found out about its own binary.
 type BuildInfo struct {
 	Version, SHA256, State, ReleaseURL, Detail string
+	Newest                                     string // a later release, if there is one
 }
 
 // repository is the only place a release link may lead to.

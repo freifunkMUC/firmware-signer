@@ -16,6 +16,8 @@ import (
 
 const fetchTimeout = 2 * time.Minute
 
+const unknownKey = "unknown key"
+
 func (s *Server) keyName() string {
 	for _, p := range s.policies {
 		for _, signer := range p.Signers {
@@ -24,7 +26,7 @@ func (s *Server) keyName() string {
 			}
 		}
 	}
-	return "unknown key"
+	return unknownKey
 }
 
 func (s *Server) page(w http.ResponseWriter, status int, name, title string, data any, flash ...webui.Flash) {
@@ -89,6 +91,13 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		return slices.ContainsFunc(mine, func(m catalog.Release) bool { return m.Path == rel.Path })
 	})
 	var flash []webui.Flash
+	if s.hint != "" {
+		flash = append(flash, webui.Flash{Kind: "info", Text: s.hint})
+	}
+	if s.keyName() == unknownKey {
+		flash = append(flash, webui.Flash{Kind: "info", Text: "Your key is not in the site.conf of your configuration, so no release waits for you. " +
+			"Send the public key to whoever maintains it. If it was added there since, update your copy."})
+	}
 	for _, e := range c.Errors {
 		flash = append(flash, webui.Flash{Kind: "warning", Text: "Destination " + e.Destination + " could not be read: " + short(e.Err)})
 	}

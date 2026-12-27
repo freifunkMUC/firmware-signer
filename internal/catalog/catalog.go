@@ -111,7 +111,8 @@ func Build(ctx context.Context, ds []dest.Destination, policies map[string]manif
 	return c
 }
 
-func ignored(p string, patterns []string) bool {
+// Ignored says whether a pattern matches a manifest path or one of the directories above it.
+func Ignored(p string, patterns []string) bool {
 	for _, pattern := range patterns {
 		for prefix := p; prefix != "." && prefix != "/"; prefix = path.Dir(prefix) {
 			if ok, _ := path.Match(pattern, prefix); ok {
@@ -130,7 +131,7 @@ func load(ctx context.Context, d dest.Destination, ignore []string) listing {
 		return l
 	}
 	for _, item := range items {
-		if !ignored(item.Path, ignore) {
+		if !Ignored(item.Path, ignore) {
 			l.items[item.Path] = item
 		}
 	}

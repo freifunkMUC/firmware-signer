@@ -39,6 +39,7 @@ type Options struct {
 	Destinations []dest.Destination
 	Logger       *slog.Logger
 	Version      string
+	Hint         string // shown on the overview
 	// Open shows the link in the user's browser and returns what cleans up at the end; nil: only print it.
 	Open func(link string) (func(), error)
 	// SelfCheck compares the running binary with its release; nil means a development build.
@@ -50,6 +51,7 @@ type Server struct {
 	policies map[string]manifest.Policy
 	dests    []dest.Destination
 	ignore   []string
+	hint     string
 	log      *slog.Logger
 	keys     *keysource.Source
 	port     int
@@ -110,7 +112,7 @@ func New(o Options) (*Server, error) {
 		log = slog.New(slog.DiscardHandler)
 	}
 	s := &Server{
-		policies: o.Policies, dests: o.Destinations, ignore: o.Config.Ignore,
+		policies: o.Policies, dests: o.Destinations, ignore: o.Config.Ignore, hint: o.Hint,
 		log: log, keys: keys, port: port, system: runtime.GOOS,
 		out: os.Stdout, idle: defaultIdle, now: time.Now, render: webui.Render,
 		reviews: map[string]*review{}, signed: map[string]gluonsig.Signature{},

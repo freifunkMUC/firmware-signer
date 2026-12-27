@@ -1,5 +1,5 @@
-// Package communities holds ready-made settings. They are only copied into a new configuration by "init": a later
-// change here never reaches somebody who already signs.
+// Package communities holds ready-made settings. They are only copied into a new configuration by "init". Of a later
+// change here only the list of manifests reaches somebody who already signs, and only after "init -refresh" asked.
 package communities
 
 import (
