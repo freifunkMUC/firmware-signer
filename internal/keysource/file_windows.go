@@ -69,7 +69,7 @@ func checkAccess(h windows.Handle, path string) error {
 	if err != nil || owner == nil || !isTrusted(owner) {
 		return fmt.Errorf("key file %s belongs to another user: use your own file", path)
 	}
-	open := fmt.Errorf("key file %s is accessible to others: fix with icacls %q /inheritance:r /grant:r \"%%USERNAME%%:F\"", path, path)
+	open := fmt.Errorf("key file %s is accessible to others: fix with icacls \"%s\" /inheritance:r /grant:r \"*%s:F\"", path, path, user.User.Sid)
 	acl, _, err := sd.DACL()
 	if err != nil || acl == nil { // without a list everybody may do everything
 		return open

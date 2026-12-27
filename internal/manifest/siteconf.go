@@ -89,14 +89,15 @@ func ParseSite(files map[string][]byte) (map[string]Policy, error) {
 var MakeFiles = []string{"Makefile", "site.mk"}
 
 // ordinary are lines that change with every release and can do nothing else: plain values, comments, empty lines.
-var ordinary = regexp.MustCompile(`^\s*(#.*[^\\])?$|^(GLUON_GIT_REF|GLUON_RELEASE\w*|GLUON_PRIORITY)\s*[:?]?=\s*[\w.~:/+-]*\s*(#.*[^\\])?$`)
+var ordinary = regexp.MustCompile(`^\s*(#.*)?$|^(GLUON_GIT_REF|GLUON_RELEASE\w*|GLUON_PRIORITY)\s*[:?]?=\s*[\w.~:/+-]*\s*(#.*)?$`)
 
 // makeRules returns the make files without ordinary lines. There are too many ways to set a variable to look for them.
 func makeRules(files map[string][]byte) string {
 	var out strings.Builder
 	for _, name := range MakeFiles {
 		for l := range strings.Lines(string(files[name])) {
-			if l = strings.TrimRight(l, "\n"); !ordinary.MatchString(l) {
+			// A backslash or carriage return may join lines, so such a line is never ordinary.
+			if l = strings.TrimRight(l, "\n"); strings.ContainsAny(l, "\\\r") || !ordinary.MatchString(l) {
 				out.WriteString(name + ":" + l + "\n")
 			}
 		}

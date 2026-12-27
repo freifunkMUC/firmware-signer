@@ -84,7 +84,7 @@ func TestDefaultBranchRules(t *testing.T) {
 	for _, bad := range []string{"", strings.Replace(mk, "ifneq", "ifeq", 1), strings.Replace(mk, ":= stable", ":= testing", 1),
 		mk + "P := GLUON_AUTO\noverride $(P)UPDATER_BRANCH := testing\n", mk + "P := GLUON_AUTO\n$(P)UPDATER_BRANCH := testing\n", mk + "include extra.mk\n",
 		mk + "P := GLUON_AUTO\n%: $(P)UPDATER_BRANCH := testing\n", mk + "SHELL := ./sh\n", strings.Replace(mk, "v1.0", "$(shell ./x)", 1),
-		mk + "# \\\n"} {
+		mk + "# \\\n", strings.Replace(mk, "endif", "# tidy \\\r\nendif", 1)} {
 		if c := TrustChanges(old, with(conf(), bad)); len(c) != len(old) {
 			t.Errorf("%q", c)
 		}

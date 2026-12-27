@@ -121,7 +121,9 @@ func batch(command []string) (string, error) {
 		if strings.Contains(arg, `"`) {
 			return "", errors.New("quotes in the command")
 		}
-		quoted[i] = `"` + strings.ReplaceAll(arg, "%", "%%") + `"`
+		// Backslashes before the closing quote would escape it.
+		tail := arg[len(strings.TrimRight(arg, `\`)):]
+		quoted[i] = `"` + strings.ReplaceAll(arg, "%", "%%") + tail + `"`
 	}
 	return "@echo off\r\nchcp 65001 >nul\r\nrem " + launcherMark + "\r\n" + strings.Join(quoted, " ") + "\r\nif errorlevel 1 pause\r\n", nil
 }

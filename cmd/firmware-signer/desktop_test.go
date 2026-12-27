@@ -48,7 +48,7 @@ func helperCommand(t *testing.T, args ...string) ([]string, func() []string) {
 
 func TestBrowserSeesOnlyAFileName(t *testing.T) {
 	home := t.TempDir()
-	for _, name := range []string{"HOME", "TMPDIR", "TMP", "TEMP"} {
+	for _, name := range []string{"HOME", "TMPDIR", "LocalAppData"} {
 		t.Setenv(name, home)
 	}
 	command, args := helperCommand(t)
@@ -99,8 +99,18 @@ func TestRealBrowser(t *testing.T) {
 		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
-	case <-time.After(50 * time.Second):
+	case <-time.After(45 * time.Second):
 		t.Error("the browser did not ask for the page")
+		addrs, err := net.LookupHost("fw-0123456789abcdef.localhost")
+		t.Logf("the system resolves the name to %q, %v", addrs, err)
+		remove, err := openBrowser("http://" + l.Addr().String() + "/plain")
+		defer remove()
+		select {
+		case got := <-seen:
+			t.Logf("without the name it works: %q %v", got, err)
+		case <-time.After(45 * time.Second):
+			t.Log("it does not work without the name either")
+		}
 	}
 }
 
@@ -126,7 +136,7 @@ func TestBrowserCommand(t *testing.T) {
 
 // The starter must pass every argument unchanged, whatever is in it.
 func TestLauncherStarts(t *testing.T) {
-	want := []string{"it's", "$HOME", "`id`", "%u", "100%", "%PATH%", "a&b", "a^b", "!x!", "ä b", `C:\a b`}
+	want := []string{"it's", "$HOME", "`id`", "%u", "100%", "%PATH%", "a&b", "a^b", "!x!", "ä b", `C:\a b`, `C:\a\`}
 	if runtime.GOOS != "windows" {
 		want = append(want, `"q"`, "")
 	}
