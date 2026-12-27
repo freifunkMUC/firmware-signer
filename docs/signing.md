@@ -91,7 +91,8 @@ To remove it, delete the files it names.
   tag yourself or ask somebody who did. If nobody compares, ten signatures are worth no more than one.
 - **Branch and version.** Is this the release you talked about, for the right branch?
 - **Changes.** Removed models get no update any more. New ones should be expected.
-- **The Gluon version.** The review names it, and says so if it changed. Is that the version you expect in this release?
+- **The Gluon version.** With a `source_repo` the review names it, if `Makefile` or `site.mk` set `GLUON_GIT_REF`, and says
+  so if it changed. Is that the version you expect in this release?
 - **Red warnings.** Different signers, fewer signatures needed, another update server, another default branch, a changed `Makefile` or other
   images under a known version are what somebody has to change to take over your routers. Ask the other signers outside of
   the repository, by phone or in a chat you know, before you confirm.

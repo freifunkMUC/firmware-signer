@@ -94,6 +94,12 @@ func TestDefaultBranchRules(t *testing.T) {
 			t.Errorf("%q", c)
 		}
 	}
+	args := mk + "ARGS = A=1 \\\n  B=2 \\\n  C=3\n"
+	for _, cut := range []string{"\n", "# tidy\n"} {
+		if c := TrustChanges(with(conf(), args), with(conf(), strings.Replace(args, "  B=2", cut+"  B=2", 1))); len(c) != len(old) {
+			t.Errorf("a cut line was not noticed: %q", c)
+		}
+	}
 	// A site.conf of its own says nothing about make files.
 	local, _ := ParseSiteConf([]byte(conf()))
 	if c := TrustChanges(local, old); c != nil {

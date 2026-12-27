@@ -45,7 +45,7 @@
 {{range $d.Sources}}{{$c := .}}<div class="border-top pt-3 mt-3">
 <h3 class="h6">{{plural .Models "model"}}: {{if not .From}}new, <bdi>{{clean .To}}</bdi>{{else if .Rebuilt}}<span class="text-danger">still <bdi>{{clean .To}}</bdi>, but other images</span>{{else if eq .From .To}}stay at <bdi>{{clean .To}}</bdi>{{else}}<bdi>{{clean .From}}</bdi> → <bdi>{{clean .To}}</bdi>{{end}}</h3>
 {{with .Routers}}<p class="small mb-2">With the rules built into <bdi>{{clean $c.From}}</bdi>: {{template "count" .}}{{if .SignedBy}} (<span>{{template "names" .SignedBy}}</span>){{end}}</p>{{end}}
-{{if .GluonTo}}<p class="small mb-2">Gluon: {{if not .GluonFrom}}<code>{{clean .GluonTo}}</code>{{else if eq .GluonFrom .GluonTo}}still <code>{{clean .GluonTo}}</code>{{else}}<strong>changed</strong> from <code>{{clean .GluonFrom}}</code> to <code>{{clean .GluonTo}}</code>{{end}}</p>{{end}}
+{{if .GluonTo}}<p class="small mb-2">Gluon: {{if not .GluonFrom}}<code>{{clean .GluonTo}}</code>{{else if eq .GluonFrom .GluonTo}}still <code>{{clean .GluonTo}}</code>{{else}}<strong>changed</strong> from <code>{{clean .GluonFrom}}</code> to <code>{{clean .GluonTo}}</code>{{end}}{{if .MakeChanged}}. <strong>The make files changed in other ways too</strong>, so check there whether this line still counts.{{end}}</p>{{end}}
 {{with .Error}}<div class="alert alert-info py-2" role="status">No list of changes: <bdi>{{clean .}}</bdi></div>{{end}}
 {{with .Info}}
 {{if .Sensitive}}<div class="alert alert-warning py-2" role="alert"><strong>Look closely:</strong> files changed that decide who may sign or where routers get updates.

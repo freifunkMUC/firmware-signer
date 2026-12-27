@@ -50,6 +50,7 @@ type SourceChange struct {
 	Error    string
 	// The Gluon version the make files name; empty if unknown.
 	GluonFrom, GluonTo string
+	MakeChanged        bool // so the line that names the Gluon version may not count any more
 	// Routers judges the signatures with the rules in From: routers use the ones they were built with.
 	Routers *manifest.Status
 }

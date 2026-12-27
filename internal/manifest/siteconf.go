@@ -95,11 +95,16 @@ var ordinary = regexp.MustCompile(`^\s*(#.*)?$|^(GLUON_GIT_REF|GLUON_RELEASE\w*|
 func makeRules(files map[string][]byte) string {
 	var out strings.Builder
 	for _, name := range MakeFiles {
+		joined := false
 		for l := range strings.Lines(string(files[name])) {
-			// A backslash or carriage return may join lines, so such a line is never ordinary.
-			if l = strings.TrimRight(l, "\n"); strings.ContainsAny(l, "\\\r") || !ordinary.MatchString(l) {
+			// A backslash or carriage return may join lines. Such a line is never ordinary, nor is the one after it:
+			// an empty line there would cut off the rest.
+			l = strings.TrimRight(l, "\n")
+			special := strings.ContainsAny(l, "\\\r")
+			if special || joined || !ordinary.MatchString(l) {
 				out.WriteString(name + ":" + l + "\n")
 			}
+			joined = special
 		}
 	}
 	return out.String()
