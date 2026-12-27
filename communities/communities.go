@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -75,9 +76,23 @@ func (c Community) check() error {
 		return errors.New("site_conf must be an https address")
 	}
 	for _, d := range c.Config.Destinations {
-		if d.Type != config.TypeHTTP && d.Type != config.TypeWeb || !strings.HasPrefix(d.URL, "https://") || d.Connect != "" {
+		if d.Type != config.TypeHTTP && d.Type != config.TypeWeb || !strings.HasPrefix(d.URL, "https://") {
 			return fmt.Errorf("destination %s: only http and web with an https url", d.Name)
+		}
+		if d.Connect != "" && !sameDomain(d.URL, d.Connect) {
+			return fmt.Errorf("destination %s: connect must be a host name in the domain of the url", d.Name)
 		}
 	}
 	return c.Config.Validate()
+}
+
+// sameDomain keeps a pinned address on the servers of the community: signer.example.org may be pinned to
+// web1.example.org or web1.dc.example.org, not to an address, a port or another domain.
+func sameDomain(raw, connect string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	_, domain, _ := strings.Cut(strings.ToLower(u.Hostname()), ".")
+	return strings.Contains(domain, ".") && strings.HasSuffix(strings.ToLower(connect), "."+domain)
 }

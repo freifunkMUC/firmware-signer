@@ -35,3 +35,20 @@ func TestRefuses(t *testing.T) {
 		t.Error("accepted the name")
 	}
 }
+
+func TestSameDomain(t *testing.T) {
+	const url = "https://signer.example.org"
+	for _, good := range []string{"web1.example.org", "Web1.dc.Example.org"} {
+		if !sameDomain(url, good) {
+			t.Error("refused", good)
+		}
+	}
+	for _, bad := range []string{"example.org", "web1.example.org:22", "127.0.0.1", "localhost", "web1.example.com", "xexample.org", ""} {
+		if sameDomain(url, bad) {
+			t.Error("accepted", bad)
+		}
+	}
+	if sameDomain("https://example.org", "web1.org") {
+		t.Error("accepted another domain")
+	}
+}

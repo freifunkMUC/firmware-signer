@@ -16,9 +16,12 @@ import (
 	"github.com/freifunkMUC/firmware-signer/internal/config"
 )
 
+// knownCommunities is replaced in tests.
+var knownCommunities = communities.All
+
 // manifestHint tells the user of a configuration that lacks manifests of its community. Extra ones are their choice.
 func manifestHint(c *config.Config, file string) string {
-	known, err := communities.All()
+	known, err := knownCommunities()
 	if err != nil {
 		return ""
 	}
@@ -50,7 +53,7 @@ func refresh(ctx context.Context, e env, file string) error {
 	if err := json.Unmarshal(data, &c); err != nil {
 		return err
 	}
-	known, err := communities.All()
+	known, err := knownCommunities()
 	if err != nil {
 		return err
 	}
