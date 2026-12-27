@@ -31,7 +31,7 @@ yours is missing? [Write the configuration](docs/configuration.md) or [add it he
 <summary><b>Linux</b></summary>
 
 ```sh
-v=v0.1.1                          # the newest release
+v=v0.1.2                          # the newest release
 f=firmware-signer_linux_amd64     # on ARM: firmware-signer_linux_arm64
 gh release download $v --repo freifunkMUC/firmware-signer --pattern $f --clobber
 gh attestation verify $f --repo freifunkMUC/firmware-signer \
@@ -58,7 +58,7 @@ Later: `firmware-signer update`.
 <summary><b>macOS</b></summary>
 
 ```sh
-v=v0.1.1                           # the newest release
+v=v0.1.2                           # the newest release
 f=firmware-signer_darwin_arm64     # Intel: firmware-signer_darwin_amd64
 gh release download $v --repo freifunkMUC/firmware-signer --pattern $f --clobber
 gh attestation verify $f --repo freifunkMUC/firmware-signer \
@@ -88,7 +88,7 @@ The program has no Apple certificate. If you loaded it with a browser, macOS blo
 <summary><b>Windows (PowerShell)</b></summary>
 
 ```powershell
-$v = 'v0.1.1'   # the newest release
+$v = 'v0.1.2'   # the newest release
 $f = 'firmware-signer_windows_amd64.exe'
 gh release download $v --repo freifunkMUC/firmware-signer --pattern $f --clobber
 gh attestation verify $f --repo freifunkMUC/firmware-signer `

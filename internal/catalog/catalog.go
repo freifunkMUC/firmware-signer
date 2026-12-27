@@ -189,7 +189,7 @@ func release(p string, ds []dest.Destination, listings []listing, policies map[s
 	}
 	if first != nil {
 		if policy, known := policies[r.Branch]; known {
-			r.Status = combine(policy, r.Copies, r.BodiesDiffer)
+			r.Status = Combine(policy, r.Copies, r.BodiesDiffer)
 		}
 	}
 	if r.BodiesDiffer {
@@ -205,7 +205,7 @@ func (r *Release) describe(m *manifest.Manifest) {
 }
 
 // combine counts a signature only if every copy carries it and all bodies agree.
-func combine(policy manifest.Policy, copies []Copy, differ bool) manifest.Status {
+func Combine(policy manifest.Policy, copies []Copy, differ bool) manifest.Status {
 	var s manifest.Status
 	everywhere := !differ
 	for _, c := range copies {

@@ -25,6 +25,9 @@ func manifestHint(c *config.Config, file string) string {
 	if err != nil {
 		return ""
 	}
+	if community, moved := communities.Moved(c, known); moved {
+		return movedHint(community)
+	}
 	diffs, _ := communities.Differences(c, known)
 	for _, d := range diffs {
 		if len(d.Missing) > 0 {
@@ -33,6 +36,11 @@ func manifestHint(c *config.Config, file string) string {
 		}
 	}
 	return ""
+}
+
+func movedHint(c communities.Community) string {
+	return fmt.Sprintf("%s has other destinations now than your configuration. To use them, rename config.json and site.conf, "+
+		"run: firmware-signer init %s, and copy your own settings back, such as key_command. Your key stays where it is.", c.Name, c.ID)
 }
 
 // refresh compares the manifests with those of the known communities and changes them after a question for each step.
@@ -60,6 +68,10 @@ func refresh(ctx context.Context, e env, file string) error {
 	diffs, matched := communities.Differences(loaded, known)
 	switch {
 	case !matched:
+		if community, moved := communities.Moved(loaded, known); moved {
+			fmt.Fprintln(e.stdout, clean(movedHint(community)), "Nothing was changed.")
+			return nil
+		}
 		fmt.Fprintln(e.stdout, "No destination with a list of manifests has the address of a community this program knows. Nothing was compared.")
 		return nil
 	case len(diffs) == 0:
@@ -84,6 +96,9 @@ func refresh(ctx context.Context, e env, file string) error {
 				for _, i := range d.Destinations {
 					own := &c.Destinations[i]
 					own.Manifests = slices.DeleteFunc(own.Manifests, func(m string) bool { return slices.Contains(d.Extra, m) })
+					if len(own.Manifests) == 0 { // an http destination would then show everything it has
+						return fmt.Errorf("nothing was changed: destination %s would name no manifest any more", clean(own.Name))
+					}
 				}
 				changed = true
 			}

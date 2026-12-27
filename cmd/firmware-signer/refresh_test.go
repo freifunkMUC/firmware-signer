@@ -288,3 +288,48 @@ func TestRefreshTellsReceiversApart(t *testing.T) {
 		t.Error(got.Destinations)
 	}
 }
+
+// A community may move from a web server to receivers. The old configuration keeps working and learns about it.
+func TestMovedCommunity(t *testing.T) {
+	c, names := webConfig(t)
+	known := communities.Community{ID: "moved", Name: "Moved"}
+	known.Config.Destinations = []config.Destination{{Name: "a", Type: config.TypeHTTP, URL: "https://signer.example.org", Manifests: names}}
+	knownCommunities = func() ([]communities.Community, error) { return []communities.Community{known}, nil }
+	if hint := manifestHint(&c, "config.json"); !strings.Contains(hint, "init moved") {
+		t.Error("hint:", hint)
+	}
+	if _, out, _ := runRefresh(t, c, ""); !strings.Contains(out, "init moved") {
+		t.Error("refresh:", out)
+	}
+	c.Destinations = c.Destinations[:1] // names nothing of theirs
+	if hint := manifestHint(&c, "config.json"); hint != "" {
+		t.Error("hint:", hint)
+	}
+}
+
+// Without manifests an http destination would list everything it has.
+func TestRefreshKeepsOneManifest(t *testing.T) {
+	c, names := webConfig(t)
+	known := communities.Community{ID: "one"}
+	one := config.Destination{Name: "one", Type: config.TypeHTTP, URL: "https://signer.example.org", Manifests: names[:1]}
+	known.Config.Destinations = []config.Destination{one}
+	knownCommunities = func() ([]communities.Community, error) { return []communities.Community{known}, nil }
+	one.Manifests = []string{goneManifest}
+	c.Destinations = []config.Destination{one}
+	file := filepath.Join(t.TempDir(), "config.json")
+	before, err := json.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, before, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e, _, errOut := testEnv(map[string]string{configEnv: file})
+	e.stdin = strings.NewReader("n\ny\n")
+	if code := run(context.Background(), e, []string{"init", "-refresh"}); code == exitOK || !strings.Contains(errOut.String(), "no manifest any more") {
+		t.Error(code, errOut)
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Error("the file was changed")
+	}
+}

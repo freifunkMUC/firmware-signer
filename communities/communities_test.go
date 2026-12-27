@@ -48,6 +48,9 @@ func TestSameDomain(t *testing.T) {
 			t.Error("accepted", bad)
 		}
 	}
+	if sameDomain("https://10.1.2.3", "9.1.2.3") {
+		t.Error("accepted an address")
+	}
 	if sameDomain("https://example.org", "web1.org") {
 		t.Error("accepted another domain")
 	}

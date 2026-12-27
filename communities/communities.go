@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/url"
 	"regexp"
 	"strings"
@@ -94,5 +95,5 @@ func sameDomain(raw, connect string) bool {
 		return false
 	}
 	_, domain, _ := strings.Cut(strings.ToLower(u.Hostname()), ".")
-	return strings.Contains(domain, ".") && strings.HasSuffix(strings.ToLower(connect), "."+domain)
+	return net.ParseIP(u.Hostname()) == nil && strings.Contains(domain, ".") && strings.HasSuffix(strings.ToLower(connect), "."+domain)
 }

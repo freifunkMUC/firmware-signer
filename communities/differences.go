@@ -47,6 +47,23 @@ func Differences(c *config.Config, known []Community) (out []Difference, matched
 	return out, matched
 }
 
+// Moved finds the community whose manifests the configuration names, but at none of the destinations the community has now.
+func Moved(c *config.Config, known []Community) (Community, bool) {
+	if _, matched := Differences(c, known); matched {
+		return Community{}, false
+	}
+	for _, community := range known {
+		for _, k := range community.Config.Destinations {
+			for _, own := range c.Destinations {
+				if slices.ContainsFunc(own.Manifests, func(m string) bool { return slices.Contains(k.Manifests, m) }) {
+					return community, true
+				}
+			}
+		}
+	}
+	return Community{}, false
+}
+
 // address makes different spellings of the same server equal.
 func address(raw string) string {
 	u, err := url.Parse(raw)
