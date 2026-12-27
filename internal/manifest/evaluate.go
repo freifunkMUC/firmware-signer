@@ -11,6 +11,7 @@ type Signer struct {
 // Policy is what routers of a branch require.
 type Policy struct {
 	Build     string // what the make files do, without release names
+	Gluon     string // the Gluon version the make files name
 	Versioned bool   // read with the files around it, so Build is known
 	Default   bool   // routers follow this branch unless told otherwise
 	Branch    string

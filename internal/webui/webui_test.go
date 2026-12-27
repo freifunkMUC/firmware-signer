@@ -69,7 +69,7 @@ func fixtures(version, branch, name, model string) map[string]Page {
 		"review": quiet("Review", "review", ReviewData{Release: mine, Manifest: m, Previous: prev, Added: []manifest.Entry{added},
 			Removed: []manifest.Entry{removed}, Changed: []manifest.Entry{entry}, ReviewID: "review-1", CanSign: true, NeedTrust: true, Trust: []string{model}, TrustError: name,
 			Sources: []SourceChange{{From: version, To: version, Models: 3, Routers: &open},
-				{From: name, To: version, Models: 1, Error: model},
+				{From: name, To: version, Models: 1, Error: model, GluonFrom: name, GluonTo: model},
 				{From: "v1", To: version, Models: 2, Info: &changes.Info{Repo: "example/site", From: version, To: version, Behind: 1, Total: 3, Files: 2,
 					FilesCut: true, ReleaseURL: "https://github.com/example/site/releases/tag/" + version,
 					CompareURL: "https://github.com/example/site/compare/v1..." + version,
@@ -358,7 +358,7 @@ func TestSourceChanges(t *testing.T) {
 	p := pages["review"]
 	d := p.Data.(ReviewData)
 	out := render(t, "review", p)
-	for _, want := range []string{"01234567</code>", "does not prove", "Look closely", "too many files", "1 commit of", "3 commits, 2 files", "3 models: stay at", "1 of 3 signatures"} {
+	for _, want := range []string{"01234567</code>", "does not prove", "Look closely", "too many files", "1 commit of", "3 commits, 2 files", "<strong>changed</strong> from", "3 models: stay at", "1 of 3 signatures"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("review lacks %q", want)
 		}

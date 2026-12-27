@@ -79,7 +79,7 @@ func ParseSite(files map[string][]byte) (map[string]Policy, error) {
 		}
 	}
 	for name, pol := range policies {
-		pol.Build, pol.Versioned = makeRules(files), true
+		pol.Build, pol.Gluon, pol.Versioned = makeRules(files), gluonRef(files), true
 		policies[name] = pol
 	}
 	return policies, nil
@@ -103,6 +103,21 @@ func makeRules(files map[string][]byte) string {
 		}
 	}
 	return out.String()
+}
+
+var gluonLine = regexp.MustCompile(`(?m)^[^\S\n]*GLUON_GIT_REF[^\S\n]*[:?+]*=([^#\n]*)`)
+
+// gluonRef returns the Gluon version as it is written. If it is set more than once, all of them.
+func gluonRef(files map[string][]byte) string {
+	var out []string
+	for _, name := range MakeFiles {
+		for _, m := range gluonLine.FindAllStringSubmatch(string(files[name]), -1) {
+			if v := strings.TrimSpace(m[1]); v != "" && !slices.Contains(out, v) {
+				out = append(out, v)
+			}
+		}
+	}
+	return strings.Join(out, ", ")
 }
 
 func (p *confParser) peek(n int) token {

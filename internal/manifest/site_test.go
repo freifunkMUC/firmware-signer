@@ -81,6 +81,11 @@ func TestDefaultBranchRules(t *testing.T) {
 	if c := TrustChanges(old, with(conf(), strings.Replace(mk, "v1.0", "v1.1", 1)+"\n# a comment\n")); c != nil {
 		t.Errorf("%q", c)
 	}
+	for text, want := range map[string]string{mk: "v1.0", "": "", mk + "GLUON_GIT_REF ?= v1.0\nGLUON_GIT_REF=abc\n": "v1.0, abc", "X := ${GLUON_GIT_REF}\n": ""} {
+		if got := with(conf(), text)["stable"].Gluon; got != want {
+			t.Errorf("Gluon %q, want %q", got, want)
+		}
+	}
 	for _, bad := range []string{"", strings.Replace(mk, "ifneq", "ifeq", 1), strings.Replace(mk, ":= stable", ":= testing", 1),
 		mk + "P := GLUON_AUTO\noverride $(P)UPDATER_BRANCH := testing\n", mk + "P := GLUON_AUTO\n$(P)UPDATER_BRANCH := testing\n", mk + "include extra.mk\n",
 		mk + "P := GLUON_AUTO\n%: $(P)UPDATER_BRANCH := testing\n", mk + "SHELL := ./sh\n", strings.Replace(mk, "v1.0", "$(shell ./x)", 1),
