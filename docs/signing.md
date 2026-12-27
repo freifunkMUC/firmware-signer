@@ -55,13 +55,15 @@ and guard them as well.
    above the code. Both are new at every start.
 2. The overview shows what waits for your signature. Pick a release.
 
-   ![Overview](images/overview.png)
+   ![Overview](images/ffmuc-overview.png)
 
 3. Look at the review page, see [below](#what-to-look-at).
 
-   ![Review of a release](images/review.png)
+   ![Review of a release](images/ffmuc-review.png)
 
 4. Confirm. The tool signs exactly the manifest you saw, adds the signature on every server, reads it back and checks it.
+
+   ![Confirmation](images/ffmuc-confirm.png)
 
    ![Result](images/result.png)
 

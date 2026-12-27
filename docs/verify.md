@@ -63,12 +63,8 @@ cosign verify-blob-attestation --bundle firmware-signer.sigstore.json --new-bund
 
 ## First start on macOS and Windows
 
-The programs are not signed with a certificate of Apple or Microsoft, so both systems warn about them. **Check the
-attestation first**, then allow this one file:
-
-- macOS: `xattr -d com.apple.quarantine firmware-signer_darwin_arm64 && chmod +x firmware-signer_darwin_arm64`
-  (`amd64` for Intel)
-- Windows, in PowerShell: `Unblock-File firmware-signer_windows_amd64.exe`
+The programs are not signed with a certificate of Apple or Microsoft, so both systems may block them. **Check the
+attestation first**, then allow this one file: the steps per system are in the [quick start](../README.md#quick-start).
 
 The program runs in a terminal, a double click on the file only shows its help. For clicking there is
 [the starter](signing.md#start-it-from-the-menu).
