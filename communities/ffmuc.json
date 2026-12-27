@@ -12,7 +12,10 @@
         "manifests": [
           "stable/sysupgrade/stable.manifest",
           "testing/sysupgrade/testing.manifest",
-          "experimental/sysupgrade/experimental.manifest"
+          "experimental/sysupgrade/experimental.manifest",
+          "gluon-v2025.1.x-parker/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x-parker/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x-parker/experimental/sysupgrade/experimental.manifest"
         ]
       }
     ]
