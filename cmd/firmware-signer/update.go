@@ -35,7 +35,7 @@ func runUpdate(ctx context.Context, e env, args []string) (int, error) {
 			return exitError, fmt.Errorf("%s is in a temporary directory: name the program to replace with -file", target)
 		}
 	}
-	switch err := u.Run(ctx, target); {
+	switch err := e.update(u, ctx, target); {
 	case errors.Is(err, update.ErrAvailable):
 		return exitAvailable, nil
 	case err != nil:

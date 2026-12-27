@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -199,7 +200,7 @@ func TestOnlyWithAYes(t *testing.T) {
 	w := newWorld(t)
 	r, _ := io.Pipe() // nobody answers
 	w.In = r
-	ctx, cancel := context.WithCancel(t.Context())
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	check := w.verify
 	w.verify = func(ctx context.Context, cosign bool, file, bundle, tag, commit string) error {
 		defer cancel()

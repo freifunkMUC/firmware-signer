@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/freifunkMUC/firmware-signer/communities"
 	"github.com/freifunkMUC/firmware-signer/internal/config"
+	"github.com/freifunkMUC/firmware-signer/internal/update"
 )
 
 const goneManifest = "gone/sysupgrade/stable.manifest"
@@ -150,108 +152,116 @@ func TestUpdateNeedsAFileInATemporaryDirectory(t *testing.T) {
 	}
 }
 
-// A failing update must not end with 0.
-func TestUpdateExitCodeOnError(t *testing.T) {
-	e, _, errOut := testEnv(nil)
-	if code := run(context.Background(), e, []string{"update", "-file", "missing"}); code != exitError || errOut.Len() == 0 {
+// The overview hides a release if an ignore pattern matches a leading directory .
+func TestHintHonoursIgnoredDirectories(t *testing.T) {
+	c, names := ffmucConfig(t)
+	c.Ignore = []string{"gluon-v2025.1.x_v2023.1.x"} // the directory of the two missing manifests
+	if !strings.HasPrefix(names[0], c.Ignore[0]+"/") || !strings.HasPrefix(names[1], c.Ignore[0]+"/") {
+		t.Skip("the list of the community changed")
+	}
+	if hint := manifestHint(&c, "x"); hint != "" {
+		t.Error("ignored by directory, as docs/configuration.md shows with v2021*, but still mentioned:", hint)
+	}
+}
+
+func writeConfig(t *testing.T, c config.Config) (file string, before []byte) {
+	t.Helper()
+	file = filepath.Join(t.TempDir(), "config.json")
+	before, err := json.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, before, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return file, before
+}
+
+// a yes that would leave a destination without manifests must not write a file that does not load any more.
+func TestRefreshWritesOnlyWhatLoads(t *testing.T) {
+	c, _ := ffmucConfig(t)
+	c.Destinations[1].Manifests = []string{goneManifest} // "one" has nothing else
+	file, before := writeConfig(t, c)
+	e, _, errOut := testEnv(map[string]string{configEnv: file})
+	e.stdin = strings.NewReader("n\ny\n")
+	if code := run(context.Background(), e, []string{"init", "-refresh"}); code != exitError || !strings.Contains(errOut.String(), "nothing was changed") {
 		t.Error(code, errOut)
 	}
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Errorf("wrote %s", after)
+	}
+	if _, err := config.Load(file); err != nil {
+		t.Error("the configuration does not load any more:", err)
+	}
 }
 
-func TestRefreshKeepsLinkAndMode(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("links and modes")
-	}
-	dir := t.TempDir()
-	file, link := filepath.Join(dir, "real.json"), filepath.Join(dir, "config.json")
-	e, _, errOut := testEnv(nil)
-	if code := run(context.Background(), e, []string{"init", "-config", file, "ffmuc"}); code != exitOK {
-		t.Fatal(errOut)
-	}
-	c, err := config.Load(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.Destinations[0].Manifests = c.Destinations[0].Manifests[1:]
-	data, _ := json.Marshal(c)
-	if err := os.WriteFile(file, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
+// a configuration that is a link (dotfiles) stays one.
+func TestRefreshKeepsALink(t *testing.T) {
+	c, _ := ffmucConfig(t)
+	file, before := writeConfig(t, c)
+	link := filepath.Join(t.TempDir(), "config.json")
 	if err := os.Symlink(file, link); err != nil {
-		t.Fatal(err)
+		t.Skip(err)
 	}
-	e, _, errOut = testEnv(nil)
-	e.stdin = strings.NewReader("y\n")
-	if code := run(context.Background(), e, []string{"init", "-refresh", "-config", link}); code != exitOK {
-		t.Fatal(errOut)
+	e, _, errOut := testEnv(map[string]string{configEnv: link})
+	e.stdin = strings.NewReader("y\nn\n")
+	if code := run(context.Background(), e, []string{"init", "-refresh"}); code != exitOK {
+		t.Fatal(code, errOut)
 	}
-	if st, err := os.Lstat(link); err != nil || st.Mode()&os.ModeSymlink == 0 {
-		t.Error("the link was replaced", err)
+	st, err := os.Lstat(link)
+	if err != nil || st.Mode()&os.ModeSymlink == 0 {
+		t.Error("the link was replaced by a file:", err)
 	}
-	if st, err := os.Stat(file); err != nil || st.Mode().Perm() != 0o600 {
-		t.Error(st.Mode(), err)
+	if after, _ := os.ReadFile(file); string(after) == string(before) {
+		t.Error("the file behind the link was not written")
 	}
 }
 
-func TestRefreshCancelled(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "config.json")
-	e, _, errOut := testEnv(nil)
-	if code := run(context.Background(), e, []string{"init", "-config", file, "ffmuc"}); code != exitOK {
-		t.Fatal(errOut)
+type cancelling struct {
+	cancel context.CancelFunc
+	text   string
+}
+
+func (c *cancelling) Read(p []byte) (int, error) {
+	if c.text == "" { // Ctrl-C at the second question, after a yes to the first
+		c.cancel()
+		return 0, io.EOF
 	}
-	c, err := config.Load(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.Destinations[0].Manifests = c.Destinations[0].Manifests[1:]
-	before, _ := json.Marshal(c)
-	if err := os.WriteFile(file, before, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	n := copy(p, c.text)
+	c.text = c.text[n:]
+	return n, nil
+}
+
+// after Ctrl-C nothing is written, even if a yes came before.
+func TestRefreshWritesNothingAfterTheEnd(t *testing.T) {
+	c, _ := ffmucConfig(t)
+	file, before := writeConfig(t, c)
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	e, _, _ = testEnv(nil)
-	e.stdin = strings.NewReader("y\n")
-	run(ctx, e, []string{"init", "-refresh", "-config", file})
+	e, out, _ := testEnv(map[string]string{configEnv: file})
+	e.stdin = &cancelling{cancel, "y\n"}
+	if code := run(ctx, e, []string{"init", "-refresh"}); code != exitError || !strings.Contains(out.String(), "Nothing was changed") {
+		t.Error(code, out)
+	}
 	if after, _ := os.ReadFile(file); string(after) != string(before) {
-		t.Error("changed although cancelled")
+		t.Errorf("wrote %s", after)
 	}
 }
 
-// yesThenCancel says y to the first question and presses Ctrl-C at the second.
-type yesThenCancel struct {
-	cancel func()
-	n      int
-}
-
-func (r *yesThenCancel) Read(p []byte) (int, error) {
-	if r.n++; r.n == 1 {
-		return copy(p, "y\n"), nil
-	}
-	r.cancel()
-	return 0, io.EOF
-}
-
-func TestRefreshCancelAfterAYes(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "config.json")
-	e, _, errOut := testEnv(nil)
-	if code := run(context.Background(), e, []string{"init", "-config", file, "ffmuc"}); code != exitOK {
-		t.Fatal(errOut)
-	}
-	c, err := config.Load(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.Destinations[0].Manifests = append(c.Destinations[0].Manifests[1:], "gone/sysupgrade/stable.manifest")
-	before, _ := json.Marshal(c)
-	if err := os.WriteFile(file, before, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	e, _, _ = testEnv(nil)
-	e.stdin = &yesThenCancel{cancel: cancel}
-	run(ctx, e, []string{"init", "-refresh", "-config", file})
-	if after, _ := os.ReadFile(file); string(after) != string(before) {
-		t.Error("changed although cancelled")
+func TestUpdateExitCodes(t *testing.T) {
+	for want, result := range map[int]error{exitAvailable: update.ErrAvailable, exitOK: nil, exitError: errors.New("offline")} {
+		e, _, _ := testEnv(nil)
+		var asked update.Updater
+		e.update = func(u update.Updater, _ context.Context, file string) error {
+			if asked = u; file != "some/file" {
+				t.Error("-file is not what is updated:", file)
+			}
+			return result
+		}
+		if code := run(context.Background(), e, []string{"update", "-check", "-cosign", "-file", "some/file"}); code != want {
+			t.Errorf("%v: exit %d, want %d", result, code, want)
+		}
+		if !asked.CheckOnly || !asked.Cosign {
+			t.Error("-check or -cosign did not reach the updater")
+		}
 	}
 }

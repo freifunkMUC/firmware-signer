@@ -65,6 +65,9 @@ func refresh(ctx context.Context, e env, file string) error {
 	}
 	answers, changed := ask.New(e.stdin), false
 	for _, d := range diffs {
+		if ctx.Err() != nil {
+			break
+		}
 		first := &c.Destinations[d.Destinations[0]]
 		if list(e.stdout, d.Community.Name+" names these, your configuration does not:", "+", d.Missing) {
 			fmt.Fprintf(e.stdout, "Add them to the destination %s? [y/N] ", clean(first.Name))

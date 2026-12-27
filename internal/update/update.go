@@ -56,6 +56,10 @@ func Inspect(file string) (Program, error) {
 	if err != nil {
 		return Program{}, err
 	}
+	return describe(file, info)
+}
+
+func describe(file string, info *buildinfo.BuildInfo) (Program, error) {
 	if info.Main.Path != module || info.Path != module+"/cmd/firmware-signer" {
 		return Program{}, fmt.Errorf("%s is not a firmware-signer", file)
 	}
@@ -130,7 +134,8 @@ func (u Updater) Run(ctx context.Context, file string) error {
 	}
 
 	// Next to the program, so that the swap is a rename, and in a directory of its own that others cannot open.
-	dir, err := os.MkdirTemp(filepath.Dir(file), ".firmware-signer-update-")
+	removeLeftovers(filepath.Dir(file))
+	dir, err := os.MkdirTemp(filepath.Dir(file), dirPrefix)
 	if err != nil {
 		return fmt.Errorf("cannot write next to the program, install the release the way this one was installed: %w", err)
 	}
@@ -159,6 +164,18 @@ func (u Updater) Run(ctx context.Context, file string) error {
 		"and write a starter in the menu again, see \"firmware-signer launcher -h\".\n",
 		tag, kept, tag, commit)
 	return nil
+}
+
+const dirPrefix = ".firmware-signer-update-"
+
+// removeLeftovers removes the download of an update that was killed. A young one may belong to an update that still runs.
+func removeLeftovers(dir string) {
+	found, _ := filepath.Glob(filepath.Join(dir, dirPrefix+"*"))
+	for _, d := range found {
+		if st, err := os.Lstat(d); err == nil && st.IsDir() && time.Since(st.ModTime()) > 24*time.Hour {
+			os.RemoveAll(d)
+		}
+	}
 }
 
 func (u *Updater) setDefaults() {

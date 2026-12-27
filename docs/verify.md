@@ -29,8 +29,8 @@ firmware-signer update
 
 It exists since v0.1.1; install that version by hand. It loads the newest release, checks it [as below](#by-hand) with `gh`
 or cosign, and refuses a release whose source does not continue the installed one. Then it shows a link to the changes and
-wants you to type the new version. **Read them first.** The old version stays next to the program as `firmware-signer.old`; to go back,
-rename it. `-check` only looks.
+wants you to type the new version. **Read them first.** The version before stays next to the program, with `.old` at the
+end of its name; to go back, or if an update was interrupted and the program is gone, rename it. `-check` only looks.
 
 With `run-verified.sh`, name the file with `-file`. Afterwards use the new tag and commit in your call, and write the
 [starter](signing.md#start-it-from-the-menu) again:

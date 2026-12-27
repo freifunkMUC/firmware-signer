@@ -106,14 +106,42 @@ func TestNoNewestForModified(t *testing.T) {
 	}
 }
 
-func TestAheadDoesNotFollowRedirects(t *testing.T) {
-	rt := roundTrip(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Host == "api.github.com" {
-			return reply(302, "", "https://example.org/x"), nil
+// a release file must not be loaded from a host GitHub does not use.
+func TestFetchStaysWithGitHub(t *testing.T) {
+	for _, to := range []string{"https://example.org/f", "http://github.com/f", "https://github.com.example.org/f"} {
+		rt := roundTrip(func(r *http.Request) (*http.Response, error) {
+			if r.URL.Host != "github.com" || r.URL.Scheme != "https" {
+				t.Error("asked", r.URL)
+				return reply(200, "evil", ""), nil
+			}
+			return reply(302, "", to), nil
+		})
+		if body, err := Fetch(context.Background(), rt, "v1.2.3", "SHA256SUMS", 100); err == nil {
+			t.Errorf("%s: followed, got %q", to, body)
 		}
-		return reply(200, `{"status":"ahead"}`, ""), nil
+	}
+}
+
+// the comparison is an answer of api.github.com itself, not of where it sends us.
+func TestAheadFollowsNothing(t *testing.T) {
+	rt := roundTrip(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host != "api.github.com" {
+			return reply(200, `{"status":"ahead"}`, ""), nil
+		}
+		return reply(302, "", "https://example.org/compare"), nil
 	})
-	if err := Ahead(context.Background(), rt, "a", "b"); err == nil {
-		t.Error("an answer from elsewhere was accepted")
+	if Ahead(context.Background(), rt, "aaa", "bbb") == nil {
+		t.Error("followed a redirect")
+	}
+}
+
+// the limit holds.
+func TestFetchLimit(t *testing.T) {
+	rt := roundTrip(func(*http.Request) (*http.Response, error) { return reply(200, "12345", ""), nil })
+	if _, err := Fetch(context.Background(), rt, "v1.2.3", "f", 4); err == nil {
+		t.Error("more than the limit")
+	}
+	if body, err := Fetch(context.Background(), rt, "v1.2.3", "f", 5); err != nil || string(body) != "12345" {
+		t.Error(string(body), err)
 	}
 }

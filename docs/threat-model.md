@@ -96,7 +96,7 @@ controls the connection or the release page can hide an update, or name an earli
 cosign counts for as much as these programs, their settings and your `PATH`, and it is the word of GitHub and Sigstore: that
 the file was built there, and that one commit continues the other. GitHub's comparison folds large and generated files and
 shows a new dependency only as a line in `go.mod`; for a real review compare the two commits in a checkout. `gh` asks with
-your account. The kept `firmware-signer.old` can still be started, delete it when you no longer need it.
+your account. The version it keeps can still be started, delete it when you no longer need it.
 
 ### The self-check
 

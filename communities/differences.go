@@ -2,10 +2,10 @@ package communities
 
 import (
 	"net/url"
-	"path"
 	"slices"
 	"strings"
 
+	"github.com/freifunkMUC/firmware-signer/internal/catalog"
 	"github.com/freifunkMUC/firmware-signer/internal/config"
 )
 
@@ -37,7 +37,7 @@ func Differences(c *config.Config, known []Community) (out []Difference, matched
 				continue
 			}
 			matched = true
-			d.Missing = slices.DeleteFunc(without(k.Manifests, have), func(m string) bool { return ignored(m, c.Ignore) })
+			d.Missing = slices.DeleteFunc(without(k.Manifests, have), func(m string) bool { return catalog.Ignored(m, c.Ignore) })
 			d.Extra = without(have, k.Manifests)
 			if len(d.Missing)+len(d.Extra) > 0 {
 				out = append(out, d)
@@ -61,13 +61,6 @@ func address(raw string) string {
 		host = strings.TrimSuffix(host, ":80")
 	}
 	return strings.ToLower(u.Scheme) + "://" + host + strings.TrimRight(u.EscapedPath(), "/")
-}
-
-func ignored(manifest string, patterns []string) bool {
-	return slices.ContainsFunc(patterns, func(p string) bool {
-		ok, err := path.Match(p, manifest)
-		return ok && err == nil
-	})
 }
 
 func without(all, drop []string) []string {

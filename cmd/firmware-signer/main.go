@@ -15,6 +15,7 @@ import (
 	"syscall"
 
 	"github.com/freifunkMUC/firmware-signer/internal/selfcheck"
+	"github.com/freifunkMUC/firmware-signer/internal/update"
 )
 
 // Exit codes. 1 is "not as hoped" of status, self-check and update -check, 2 an error.
@@ -49,13 +50,14 @@ type env struct {
 	selfCheck      func(context.Context, string) selfcheck.Result
 	open           func(link string) (func(), error) // shows the link in a browser, returns the cleanup
 	syslog         func() (*slog.Logger, error)      // where receive-stdio logs, never to the caller
+	update         func(u update.Updater, ctx context.Context, file string) error
 }
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	// A second signal ends a process that is stuck, for example reading stdin.
 	context.AfterFunc(ctx, stop)
-	code := run(ctx, env{os.Stdin, os.Stdout, os.Stderr, os.Getenv, selfcheck.Check, openBrowser, openSyslog}, os.Args[1:])
+	code := run(ctx, env{os.Stdin, os.Stdout, os.Stderr, os.Getenv, selfcheck.Check, openBrowser, openSyslog, update.Updater.Run}, os.Args[1:])
 	stop()
 	os.Exit(code)
 }
