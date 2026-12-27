@@ -10,9 +10,9 @@
         "type": "web",
         "url": "https://firmware.ffmuc.net",
         "manifests": [
-          "stable/sysupgrade/stable.manifest",
-          "testing/sysupgrade/testing.manifest",
-          "experimental/sysupgrade/experimental.manifest",
+          "gluon-v2025.1.x_v2023.1.x/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x_v2023.1.x/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x_v2023.1.x/experimental/sysupgrade/experimental.manifest",
           "gluon-v2025.1.x-parker/stable/sysupgrade/stable.manifest",
           "gluon-v2025.1.x-parker/testing/sysupgrade/testing.manifest",
           "gluon-v2025.1.x-parker/experimental/sysupgrade/experimental.manifest"
