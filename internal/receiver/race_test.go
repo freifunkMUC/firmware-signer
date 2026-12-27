@@ -182,6 +182,9 @@ func TestUploadDuringSigning(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
+			if name == "by rename" && runtime.GOOS == "windows" {
+				t.Skip("Windows does not replace an open file")
+			}
 			s, root := fixture(t)
 			s.beforeWrite = func() { change(root) }
 			_, err := s.Append(ctx, request(t, 1))

@@ -26,7 +26,9 @@ The first command writes the secret and refuses to overwrite one that exists. Th
 only the public key, with your name, to whoever maintains `site.conf`, and confirm it by phone or in person: whoever can
 swap it on the way signs in your place.
 
-- The file must be readable by you only (`chmod 600`), otherwise the tool refuses it.
+- The file must be readable by you only, otherwise the tool refuses it. On Linux and macOS that is `chmod 600`. On Windows a
+  file in your own user directory is fine; if not, the tool shows the command that fixes it.
+- `ecdsautils` does not run on Windows itself. Make the key in WSL and move it to your Windows user directory.
 - Keep a copy offline. A lost key can only be replaced by a new firmware release.
 - Your key counts for a router only after that router runs a firmware that contains your public key.
 - To keep the key in a password manager, use [`key_command`](configuration.md#your-key).

@@ -3,6 +3,7 @@ package receiver
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -27,7 +28,7 @@ func TestAppendAndAlready(t *testing.T) {
 		t.Fatal("wrong file hash")
 	}
 	info, _ := os.Stat(filepath.Join(root, testPath))
-	if info.Mode().Perm() != 0o640 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o640 {
 		t.Fatalf("mode %v", info.Mode())
 	}
 	before := info.ModTime()

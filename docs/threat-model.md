@@ -28,7 +28,8 @@ every page can act in the interface like you.
 
 Holds: the port is reachable for every local user, but a login needs the link **and** the code, which is only shown in
 your terminal. The browser is started with the name of a short-lived file that only you can read, not with the link: others
-can see command lines. After five wrong codes the program ends. The key file must be readable by you only.
+can see command lines. After five wrong codes the program ends. The key file must be readable by you only; the system and
+administrators are exempt on Windows.
 
 Does not: browsers send cookies to every port of a host. Another user who knows the link and brings your browser to a
 page on another port gets your session and can sign with an unlocked key, though never read it. Use a device of your own.

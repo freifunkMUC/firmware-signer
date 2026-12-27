@@ -60,8 +60,9 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: go vet ./...
-      - run: go test ./...
+      - run: go test -timeout 3m ./...
       - name: Open the page in the real browser
+        if: ${{ !cancelled() }}
         run: go test -run "^TestRealBrowser$" -v ./cmd/firmware-signer
         env:
           BROWSER_SMOKE: 1

@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -367,4 +368,21 @@ func (a *app) login(code string) reply {
 	req := a.request(http.MethodPost, "/login", url.Values{"token": {a.s.auth.token}, "code": {code}})
 	req.Header.Del("Cookie")
 	return a.do(req)
+}
+
+func readableByOthers(t *testing.T, path string, yes bool) {
+	t.Helper()
+	const everyone = "*S-1-1-0"
+	cmd := exec.Command("chmod", "600", path)
+	switch {
+	case runtime.GOOS == "windows" && yes:
+		cmd = exec.Command("icacls", path, "/grant", everyone+":R")
+	case runtime.GOOS == "windows":
+		cmd = exec.Command("icacls", path, "/remove", everyone)
+	case yes:
+		cmd = exec.Command("chmod", "644", path)
+	}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
 }

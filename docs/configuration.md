@@ -7,6 +7,7 @@ A JSON file, by default in
 - Windows: `%AppData%\firmware-signer\config.json`
 
 `-config` or `FIRMWARE_SIGNER_CONFIG` names another one. Unknown settings are errors, so a typo does not go unnoticed.
+`~/` is your home directory, also on Windows. Write Windows paths with `/` or with `\\`.
 
 ```json
 {

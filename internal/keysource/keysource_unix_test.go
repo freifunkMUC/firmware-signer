@@ -64,7 +64,7 @@ func TestSymlinks(t *testing.T) {
 
 	if os.Geteuid() != 0 {
 		foreign := filepath.Join(dir, "foreign")
-		if err := os.Symlink("/etc/hostname", foreign); err != nil {
+		if err := os.Symlink("/etc/hosts", foreign); err != nil {
 			t.Fatal(err)
 		}
 		refused(t, fileSource(t, foreign), "another user", "")

@@ -129,9 +129,7 @@ func TestRunNeedsUsableKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.out = &w.out
-	if err := os.Chmod(w.keyPath, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	readableByOthers(t, w.keyPath, true)
 	if err := s.Run(context.Background()); err == nil || w.out.String() != "" {
 		t.Fatal("started with a readable key", err)
 	}
