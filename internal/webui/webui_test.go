@@ -167,7 +167,7 @@ func TestHostile(t *testing.T) {
 	for _, s := range nasty {
 		for page, p := range fixtures(s, s, s, s) {
 			p.Title = s
-			p.Build = BuildInfo{Version: s, SHA256: s, State: s, ReleaseURL: s, Detail: s}
+			p.Build = BuildInfo{Version: s, SHA256: s, State: s, ReleaseURL: s, Detail: s, Newest: s}
 			p.Flash = []Flash{{Kind: s, Text: s}}
 			out := render(t, page, p)
 			checkSafe(t, out)

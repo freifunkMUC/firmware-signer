@@ -17,11 +17,12 @@ import (
 	"github.com/freifunkMUC/firmware-signer/internal/selfcheck"
 )
 
-// Exit codes. 1 is "not as hoped" of status and self-check, 2 an error.
+// Exit codes. 1 is "not as hoped" of status, self-check and update -check, 2 an error.
 const (
 	exitOK         = 0
 	exitMissing    = 1
 	exitNotRelease = 1
+	exitAvailable  = 1
 	exitError      = 2
 )
 
@@ -35,6 +36,7 @@ commands:
   receive-stdio  accept one signature request on stdin (SSH forced command)
   launcher       add a starter to the application menu
   self-check     compare this program with its GitHub release (exit 0 only if it matches)
+  update         replace this program with a newer release, after checking it and asking you
   version        print the version
 
 "firmware-signer <command> -h" lists the flags of a command.
@@ -81,6 +83,8 @@ func run(ctx context.Context, e env, args []string) int {
 		err = runStdio(ctx, e, rest)
 	case "self-check":
 		code, err = runSelfCheck(ctx, e, rest)
+	case "update":
+		code, err = runUpdate(ctx, e, rest)
 	case "version", "-version", "--version":
 		err = runVersion(e, rest)
 	case "help", "-h", "-help", "--help":

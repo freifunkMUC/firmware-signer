@@ -1,8 +1,8 @@
 # Communities
 
 `firmware-signer init` lists the known communities, `firmware-signer init <name>` writes a configuration for one of them
-together with a copy of its `site.conf`. After that nothing is taken from here again: a later change in this repository
-never reaches a signer who is already set up.
+together with a copy of its `site.conf`. Of later changes in this repository only the list of manifests
+reaches a signer who is already set up, and only when they run `firmware-signer init -refresh` and agree.
 
 ## Add or change one
 

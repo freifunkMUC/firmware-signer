@@ -9,15 +9,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"regexp"
 	"runtime"
-	"slices"
-	"strings"
 	"time"
 )
 
@@ -29,19 +25,17 @@ const (
 	Unknown     = "unknown"
 )
 
-// Result of a check.
-type Result struct{ Version, SHA256, State, ReleaseURL, Detail string }
+// Result of a check. Newest is set only if there is a newer release.
+type Result struct{ Version, SHA256, State, ReleaseURL, Detail, Newest string }
 
 const (
 	releases     = "https://github.com/freifunkMUC/firmware-signer/releases"
 	timeout      = 10 * time.Second
-	maxSums      = 64 << 10
 	maxBinary    = 256 << 20
 	maxRedirects = 5
+	sumsFile     = "SHA256SUMS"
+	maxSums      = 64 << 10
 )
-
-// GitHub serves release files from these hosts.
-var hosts = []string{"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
 
 var (
 	tagPattern    = regexp.MustCompile(`^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
@@ -82,13 +76,13 @@ func (c checker) check(ctx context.Context, version string) Result {
 	r.ReleaseURL = releases + "/tag/" + version
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	sums, err := c.fetch(ctx, releases+"/download/"+version+"/SHA256SUMS")
+	sums, err := Fetch(ctx, c.transport, version, sumsFile, maxSums)
 	if err != nil {
 		r.Detail = "cannot get the checksums of the release: " + err.Error()
 		return r
 	}
-	name := c.assetName()
-	want, err := checksum(sums, name)
+	name := AssetName(c.goos, c.goarch)
+	want, err := Checksum(sums, name)
 	switch {
 	case err != nil:
 		r.Detail = err.Error()
@@ -96,16 +90,12 @@ func (c checker) check(ctx context.Context, version string) Result {
 		r.State, r.Detail = Modified, "differs from "+name+" of the release: changed, or built elsewhere"
 	default:
 		r.State, r.Detail = Release, "same as "+name+" of the release"
+		// Only a hint: without an answer there is none.
+		if newest, err := Latest(ctx, c.transport); err == nil && Newer(newest, version) {
+			r.Newest = newest
+		}
 	}
 	return r
-}
-
-func (c checker) assetName() string {
-	name := "firmware-signer_" + c.goos + "_" + c.goarch
-	if c.goos == "windows" {
-		name += ".exe"
-	}
-	return name
 }
 
 func (c checker) hash() (string, error) {
@@ -127,66 +117,4 @@ func (c checker) hash() (string, error) {
 		return "", errors.New("file too large")
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
-}
-
-func allowed(u *url.URL) error {
-	if u.Scheme != "https" || !slices.Contains(hosts, u.Host) {
-		return fmt.Errorf("refusing to follow to %s://%s", u.Scheme, u.Host)
-	}
-	return nil
-}
-
-func (c checker) fetch(ctx context.Context, address string) ([]byte, error) {
-	client := &http.Client{
-		Transport: c.transport,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= maxRedirects {
-				return errors.New("too many redirects")
-			}
-			return allowed(req.URL)
-		},
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		// The full address may carry a temporary download token.
-		var urlErr *url.Error
-		if errors.As(err, &urlErr) {
-			return nil, urlErr.Err
-		}
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status %d", resp.StatusCode)
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxSums+1))
-	if err != nil {
-		return nil, err
-	}
-	if len(body) > maxSums {
-		return nil, errors.New("checksum file too large")
-	}
-	return body, nil
-}
-
-// checksum returns the hash of name from the output format of sha256sum.
-func checksum(sums []byte, name string) (string, error) {
-	var found []string
-	for _, line := range strings.Split(string(sums), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) == 2 && strings.TrimPrefix(fields[1], "*") == name {
-			found = append(found, strings.ToLower(fields[0]))
-		}
-	}
-	if len(found) != 1 {
-		return "", fmt.Errorf("the release lists %s %d times", name, len(found))
-	}
-	if b, err := hex.DecodeString(found[0]); err != nil || len(b) != sha256.Size {
-		return "", fmt.Errorf("the release has no valid checksum for %s", name)
-	}
-	return found[0], nil
 }

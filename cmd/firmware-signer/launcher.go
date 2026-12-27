@@ -35,8 +35,7 @@ func runLauncher(e env, args []string) error {
 		if err != nil {
 			return err
 		}
-		// run-verified.sh starts a copy that is gone afterwards.
-		if rel, err := filepath.Rel(os.TempDir(), exe); err == nil && filepath.IsLocal(rel) {
+		if temporary(exe) {
 			return fmt.Errorf("%s is in a temporary directory: name the command to start, see \"firmware-signer launcher -h\"", exe)
 		}
 		command = []string{exe, "ui"}

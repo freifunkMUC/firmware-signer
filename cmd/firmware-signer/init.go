@@ -16,12 +16,23 @@ import (
 	"github.com/freifunkMUC/firmware-signer/internal/config"
 )
 
-// runInit writes a configuration for a known community. It never replaces a file and never touches a key.
+// runInit writes a configuration for a known community. Without -refresh it never replaces a file; it never touches a key.
 func runInit(ctx context.Context, e env, args []string) error {
 	fs := newFlagSet(e, "init")
-	file := fs.String("config", "", "configuration file to write")
+	file := fs.String("config", "", "configuration file to write (env "+configEnv+" with -refresh)")
+	again := fs.Bool("refresh", false, "compare the manifests in the configuration with those of the known communities, and ask before changing it")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *again {
+		if fs.NArg() > 0 {
+			return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+		}
+		path, err := configPath(*file, e.getenv)
+		if err != nil {
+			return err
+		}
+		return refresh(e, path)
 	}
 	all, err := communities.All()
 	if err != nil {

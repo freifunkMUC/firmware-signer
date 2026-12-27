@@ -84,12 +84,21 @@ malicious source. Stay on a tag you checked, read the diff before updating, and 
 A `site_conf` given as URL has the same weakness: whoever controls it changes what the local tool shows as required
 and missing. It does not change what routers accept. Receivers only read a local file.
 
+### Updates
+
+`update` never installs without a question and never starts the new file. The program you already checked asks `gh` or
+cosign whether the release workflow built the new file from the tag and the commit it names, and links the changes up to
+exactly that commit, wherever the tag points by then.
+
+Does not: judge the changes. **Whoever answers yes without reading them trusts everybody who can push and tag.** Whoever
+controls the connection or the release page can hide that there is an update, but not offer an older one as new.
+
 ### The self-check
 
 `ui` and `self-check` compare the running file with `SHA256SUMS` of its release. It finds damaged, locally built or
 swapped files that were not made to deceive. **It is no protection against tampering:** a manipulated program skips
 the check or prints "release", and somebody who controls the release controls the checksums. It also tells GitHub when
-and from which address the tool was started. It is not a reason to skip the check from outside.
+and from which address the tool was started, and asks for the latest release. It is not a reason to skip the check from outside.
 
 `run-verified.sh` checks a private copy and runs that copy, so the file cannot be swapped in between by another user.
 It relies on the script itself, `gh` or cosign and the system being sound.

@@ -1,0 +1,60 @@
+package selfcheck
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func TestNewer(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{
+		{"v0.1.1", "v0.1.0", true}, {"v0.10.0", "v0.9.9", true}, {"v1.0.0", "v0.99.99", true},
+		{"v0.2.0", "v0.2.0-rc1", true}, {"v0.1.0", "v0.1.0", false}, {"v0.1.0", "v0.1.1", false},
+		{"v0.2.0-rc1", "v0.2.0", false}, {"v0.2.0-rc2", "v0.2.0-rc1", false},
+		{"v0.2.0", "(devel)", false}, {"", "v0.1.0", false}, {"v0.2", "v0.1.0", false}, {"v9999999.0.0", "v0.1.0", false},
+		{"v0.2.0", "v0.1.1-0.20261227120000-abcdefabcdef", false},
+	} {
+		if got := Newer(c.a, c.b); got != c.want {
+			t.Errorf("Newer(%q, %q) = %v", c.a, c.b, got)
+		}
+	}
+}
+
+func TestLatest(t *testing.T) {
+	for location, want := range map[string]string{
+		releases + "/tag/v1.2.3":               "v1.2.3",
+		releases + "/tag/v1.2.3-rc1":           "",
+		releases + "/tag/../../evil":           "",
+		"https://example.org/releases/v1.2.3":  "",
+		"https://github.com/x/releases/v1.2.3": "",
+		"":                                     "",
+	} {
+		rt := roundTrip(func(*http.Request) (*http.Response, error) { return reply(302, "", location), nil })
+		if got, err := Latest(context.Background(), rt); got != want || (err == nil) != (want != "") {
+			t.Errorf("%q: %q %v", location, got, err)
+		}
+	}
+	rt := roundTrip(func(*http.Request) (*http.Response, error) { return reply(200, "", releases+"/tag/v1.2.3"), nil })
+	if got, err := Latest(context.Background(), rt); err == nil {
+		t.Error("accepted without a redirect:", got)
+	}
+}
+
+func TestNewestIsOnlyAHint(t *testing.T) {
+	line := sum(program) + "  firmware-signer_linux_amd64\n"
+	for latest, want := range map[string]string{"v1.2.4": "v1.2.4", "v1.2.3": "", "v1.2.2": "", "nonsense": ""} {
+		c := newChecker(t, func(r *http.Request) (*http.Response, error) {
+			if strings.HasSuffix(r.URL.Path, "/latest") {
+				return reply(302, "", releases+"/tag/"+latest), nil
+			}
+			return reply(200, line, ""), nil
+		})
+		if got := c.check(context.Background(), "v1.2.3"); got.State != Release || got.Newest != want {
+			t.Errorf("%s: %+v", latest, got)
+		}
+	}
+}

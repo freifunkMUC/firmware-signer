@@ -86,6 +86,7 @@ func runUI(ctx context.Context, e env, args []string) error {
 		Destinations: c.destinations,
 		Logger:       logger,
 		Version:      buildVersion(),
+		Hint:         manifestHint(c.config),
 	}
 	if !*noBrowser {
 		opts.Open = e.open

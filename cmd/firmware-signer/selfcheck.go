@@ -20,6 +20,9 @@ func runSelfCheck(ctx context.Context, e env, args []string) (int, error) {
 	if err != nil {
 		return exitError, fmt.Errorf("write the result: %w", err)
 	}
+	if r.Newest != "" {
+		fmt.Fprintf(e.stdout, "\n%s is available, install it with: firmware-signer update\n", clean(r.Newest))
+	}
 	if r.State != selfcheck.Release {
 		return exitNotRelease, nil
 	}

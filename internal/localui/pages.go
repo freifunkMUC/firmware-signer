@@ -89,6 +89,9 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		return slices.ContainsFunc(mine, func(m catalog.Release) bool { return m.Path == rel.Path })
 	})
 	var flash []webui.Flash
+	if s.hint != "" {
+		flash = append(flash, webui.Flash{Kind: "info", Text: s.hint})
+	}
 	for _, e := range c.Errors {
 		flash = append(flash, webui.Flash{Kind: "warning", Text: "Destination " + e.Destination + " could not be read: " + short(e.Err)})
 	}

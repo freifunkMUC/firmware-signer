@@ -17,6 +17,30 @@ run-verified.sh v1.0.0 ~/Downloads/firmware-signer_linux_amd64 ui
 
 It uses `gh`, or cosign if `FIRMWARE_SIGNER_BUNDLE` names the bundle file.
 
+## Updating
+
+`firmware-signer ui` says when there is a newer release. Nothing is installed by itself: an update that nobody looked at
+would carry a bad release to every signing key. Once the installed program is checked, it can check the next one:
+
+```sh
+firmware-signer update
+```
+
+It loads the release, makes the check below with `gh` or cosign, and refuses anything that is not newer. Then it links
+the changes in the source and asks. **Read them before you answer.** The version before stays next to the program as
+`firmware-signer.old`; to go back, move it to the old name. `-check` only looks.
+
+With `run-verified.sh`, name the file with `-file`, and afterwards the new tag and commit in your call and in the starter:
+
+```sh
+run-verified.sh v1.0.0 ~/bin/firmware-signer_linux_amd64 update -file ~/bin/firmware-signer_linux_amd64
+```
+
+On a firmware server install the receiver with your configuration management instead, with a fixed version and checksum.
+
+The list of manifests is part of your configuration, so an update does not change it. If it differs from the one the
+program knows for your community, the overview says so, and `firmware-signer init -refresh` shows the difference and asks.
+
 ## By hand, or on Windows
 
 With the GitHub CLI (`gh auth login` once):
