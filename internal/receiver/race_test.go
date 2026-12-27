@@ -1,5 +1,3 @@
-//go:build unix
-
 package receiver
 
 import (
@@ -7,11 +5,10 @@ import (
 	"errors"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 )
@@ -80,15 +77,7 @@ func TestHelperProcess(t *testing.T) {
 		s.Append(ctx, request(t, 1))
 		t.Fatal("no crash")
 	case "full":
-		// A file size limit makes the write fail like a full disk does.
-		signal.Ignore(syscall.SIGXFSZ)
-		limit := uint64(len(text("stable")) + 50) // cuts the line in half
-		if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &syscall.Rlimit{Cur: limit, Max: limit}); err != nil {
-			t.Fatal(err)
-		}
-		_, err := s.Append(ctx, request(t, 1))
-		signal.Reset(syscall.SIGXFSZ)
-		if err == nil || !errors.Is(err, syscall.EFBIG) {
+		if !failsWhenFull(t, func() error { _, err := s.Append(ctx, request(t, 1)); return err }) {
 			os.Exit(4)
 		}
 		os.Exit(0)
@@ -142,6 +131,9 @@ func TestCrashBeforeWrite(t *testing.T) {
 }
 
 func TestDiskFull(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("no file size limit there")
+	}
 	_, root := fixture(t)
 	before := snapshot(t, root)
 	if out, err := helper("full", root).CombinedOutput(); err != nil {
@@ -154,8 +146,8 @@ func TestDiskFull(t *testing.T) {
 
 // The receiver must get along without any permission on the directory.
 func TestOnlyManifestWritable(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root ignores permissions")
+	if os.Geteuid() == 0 || runtime.GOOS == "windows" {
+		t.Skip("needs Unix permissions, which root ignores")
 	}
 	s, root := fixture(t)
 	dir, file := filepath.Join(root, "v1.0.0/sysupgrade"), filepath.Join(root, testPath)
@@ -190,6 +182,9 @@ func TestUploadDuringSigning(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
+			if name == "by rename" && runtime.GOOS == "windows" {
+				t.Skip("Windows does not replace an open file")
+			}
 			s, root := fixture(t)
 			s.beforeWrite = func() { change(root) }
 			_, err := s.Append(ctx, request(t, 1))

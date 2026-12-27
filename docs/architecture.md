@@ -1,6 +1,7 @@
 # Architecture
 
-One Go program, standard library plus `filippo.io/edwards25519` for the arithmetic on the curve. The interface is plain
+One Go program, standard library plus `filippo.io/edwards25519` for the arithmetic on the curve and, on Windows only,
+`golang.org/x/sys` for file permissions and locks. The interface is plain
 HTML with a little JavaScript, without anything loaded from elsewhere.
 
 ## Goals, in this order

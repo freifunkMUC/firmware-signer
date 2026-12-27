@@ -132,13 +132,14 @@ func short(err error) string {
 
 func (s *Server) refresh(w http.ResponseWriter, r *http.Request) {
 	s.catalogNow(r.Context(), true)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, s.base+"/", http.StatusSeeOther)
 }
 
 func (s *Server) quit(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Clear-Site-Data", `"cookies", "storage"`)
+	// Not with Clear-Site-Data, which would log out other programs on 127.0.0.1 as well.
+	http.SetCookie(w, s.cookie("", -1))
 	// Active "quit" hides the navigation: there is nothing left to go to.
 	s.page(w, http.StatusOK, "message", quitTitle, nil,
 		webui.Flash{Kind: "info", Text: "firmware-signer has stopped. Close this tab: another program could use this address now."})
-	s.stop() // the shutdown waits for this response
+	time.AfterFunc(time.Second, s.stop) // the browser still has to load the style of this page
 }

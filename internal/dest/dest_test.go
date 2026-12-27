@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -227,6 +228,9 @@ func TestConnectKeepsName(t *testing.T) {
 // fakeSSH replaces ssh with a script that records how it was called.
 func fakeSSH(t *testing.T, script string) (Destination, string) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a shell")
+	}
 	dir := t.TempDir()
 	program := filepath.Join(dir, "ssh")
 	body := "#!/bin/sh\ncd '" + dir + "' || exit 9\nprintf '%s\\n' \"$@\" >args\nenv >env\ncat >stdin\n" + script + "\n"

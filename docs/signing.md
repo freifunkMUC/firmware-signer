@@ -26,7 +26,9 @@ The first command writes the secret and refuses to overwrite one that exists. Th
 only the public key, with your name, to whoever maintains `site.conf`, and confirm it by phone or in person: whoever can
 swap it on the way signs in your place.
 
-- The file must be readable by you only (`chmod 600`), otherwise the tool refuses it.
+- The file must be readable by you only, otherwise the tool refuses it. On Linux and macOS that is `chmod 600`. On Windows a
+  file in your own user directory is fine; if not, the tool shows the command that fixes it.
+- `ecdsautils` does not run on Windows itself. Make the key in WSL and move it to your Windows user directory.
 - Keep a copy offline. A lost key can only be replaced by a new firmware release.
 - Your key counts for a router only after that router runs a firmware that contains your public key.
 - To keep the key in a password manager, use [`key_command`](configuration.md#your-key).
@@ -89,6 +91,8 @@ To remove it, delete the files it names.
   tag yourself or ask somebody who did. If nobody compares, ten signatures are worth no more than one.
 - **Branch and version.** Is this the release you talked about, for the right branch?
 - **Changes.** Removed models get no update any more. New ones should be expected.
+- **The Gluon version.** With a `source_repo` the review names it, if `Makefile` or `site.mk` set `GLUON_GIT_REF`, and says
+  so if it changed. Is that the version you expect in this release?
 - **Red warnings.** Different signers, fewer signatures needed, another update server, another default branch, a changed `Makefile` or other
   images under a known version are what somebody has to change to take over your routers. Ask the other signers outside of
   the repository, by phone or in a chat you know, before you confirm.

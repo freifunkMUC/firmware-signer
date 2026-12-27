@@ -48,6 +48,9 @@ type SourceChange struct {
 	Rebuilt  bool          // the version is the same, the images are not
 	Info     *changes.Info // nil if nothing changes or GitHub did not answer
 	Error    string
+	// The Gluon version the make files name; empty if unknown.
+	GluonFrom, GluonTo string
+	MakeChanged        bool // so the line that names the Gluon version may not count any more
 	// Routers judges the signatures with the rules in From: routers use the ones they were built with.
 	Routers *manifest.Status
 }

@@ -31,13 +31,18 @@ func openBrowser(link string) (func(), error) {
 }
 
 func openWith(command []string, link string) (func(), error) {
-	dir := os.TempDir() // belongs to the user on macOS and Windows
-	if runtime.GOOS != "darwin" && runtime.GOOS != "windows" {
-		// Browsers in a sandbox (snap) see neither /tmp nor hidden directories.
-		var err error
-		if dir, err = os.UserHomeDir(); err != nil {
-			return func() {}, err
-		}
+	var dir string
+	var err error
+	switch runtime.GOOS {
+	case "darwin":
+		dir = os.TempDir() // one per user
+	case "windows":
+		dir, err = os.UserCacheDir() // private by its access list; the temporary directory may be shared
+	default:
+		dir, err = os.UserHomeDir() // browsers in a sandbox (snap) see neither /tmp nor hidden directories
+	}
+	if err != nil {
+		return func() {}, err
 	}
 	f, err := os.CreateTemp(dir, "firmware-signer-*.html") // mode 0600
 	if err != nil {

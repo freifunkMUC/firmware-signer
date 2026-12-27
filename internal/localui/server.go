@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"runtime"
 	"strconv"
 	"sync"
 	"syscall"
@@ -71,10 +72,12 @@ type Server struct {
 	build     webui.BuildInfo
 
 	// Set by Run before the first request.
-	pub  gluonsig.PublicKey
-	host string // the only accepted Host header
-	auth *auth
-	stop context.CancelFunc
+	pub    gluonsig.PublicKey
+	host   string // the only accepted Host header
+	base   string // secret first part of every path
+	system string // GOOS, changed by tests
+	auth   *auth
+	stop   context.CancelFunc
 
 	catMu sync.Mutex
 	cat   *catalog.Catalog
@@ -108,7 +111,7 @@ func New(o Options) (*Server, error) {
 	}
 	s := &Server{
 		policies: o.Policies, dests: o.Destinations, ignore: o.Config.Ignore,
-		log: log, keys: keys, port: port,
+		log: log, keys: keys, port: port, system: runtime.GOOS,
 		out: os.Stdout, idle: defaultIdle, now: time.Now, render: webui.Render,
 		reviews: map[string]*review{}, signed: map[string]gluonsig.Signature{},
 
@@ -144,6 +147,24 @@ func listenPort(listen string) (int, error) {
 	return int(n), nil
 }
 
+// noAddress reports that the system has no such address. Windows has numbers of its own for that.
+func noAddress(err error) bool {
+	for _, code := range []syscall.Errno{syscall.EADDRNOTAVAIL, syscall.EAFNOSUPPORT, 10049, 10047} {
+		if errors.Is(err, code) {
+			return true
+		}
+	}
+	return false
+}
+
+// hostName is the name in the address bar. macOS, and with it Safari, does not know names below .localhost.
+func hostName(system string) string {
+	if system == "darwin" {
+		return "127.0.0.1"
+	}
+	return "fw-" + randomHex(16) + ".localhost"
+}
+
 type listenFunc func(network, address string) (net.Listener, error)
 
 // listenLoopback takes the same port on both loopback addresses. A browser may try either for
@@ -159,7 +180,7 @@ func listenLoopback(port int, listen listenFunc) ([]net.Listener, int, error) {
 		switch {
 		case err == nil:
 			return []net.Listener{v4, v6}, got, nil
-		case errors.Is(err, syscall.EADDRNOTAVAIL) || errors.Is(err, syscall.EAFNOSUPPORT):
+		case noAddress(err):
 			return []net.Listener{v4}, got, nil // no IPv6 loopback, so nobody else can use it
 		}
 		v4.Close()
@@ -187,12 +208,12 @@ func (s *Server) Run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("localui: %w", err)
 	}
-	// Cookies ignore ports. A secret host name keeps ours away from other local web servers.
-	s.host = fmt.Sprintf("fw-%s.localhost:%d", randomHex(16), port)
+	// Cookies ignore ports. A secret path and host name keep ours away from other local web servers.
+	s.host, s.base = hostName(s.system)+":"+strconv.Itoa(port), "/"+randomHex(16)
 	s.auth = newAuth(port)
 	ctx, s.stop = context.WithCancel(ctx)
 	defer s.stop()
-	link := fmt.Sprintf("http://%s/?token=%s", s.host, s.auth.token)
+	link := fmt.Sprintf("http://%s%s/?token=%s", s.host, s.base, s.auth.token)
 	fmt.Fprintf(s.out, "Open this link once, in your own browser:\n\n  %s\n\nThen enter this code there: %s\n"+
 		"This is the only thing you ever type in. Never enter or upload your private key.\n\n", link, s.auth.code)
 	if s.open != nil {

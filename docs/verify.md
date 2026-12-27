@@ -35,6 +35,18 @@ cosign verify-blob-attestation --bundle firmware-signer.sigstore.json --new-bund
   --certificate-oidc-issuer https://token.actions.githubusercontent.com firmware-signer_linux_amd64
 ```
 
+## First start on macOS and Windows
+
+The programs are not signed with a certificate of Apple or Microsoft, so both systems warn about them. **Check the
+attestation first**, then allow this one file:
+
+- macOS: `xattr -d com.apple.quarantine firmware-signer_darwin_arm64 && chmod +x firmware-signer_darwin_arm64`
+  (`amd64` for Intel)
+- Windows, in PowerShell: `Unblock-File firmware-signer_windows_amd64.exe`
+
+The program runs in a terminal, a double click on the file only shows its help. For clicking there is
+[the starter](signing.md#start-it-from-the-menu).
+
 ## Which source?
 
 A tag is only a name: whoever may push tags can point one at other source. Name the commit you have looked at as well,

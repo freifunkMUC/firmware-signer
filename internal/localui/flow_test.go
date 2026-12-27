@@ -1,5 +1,3 @@
-//go:build unix
-
 package localui
 
 import (
@@ -238,13 +236,9 @@ func TestLyingDestinationAndRetry(t *testing.T) {
 func TestFailedSigningKeepsTheReview(t *testing.T) {
 	a := newWorld(t).start()
 	d := a.open(newPath)
-	if err := os.Chmod(a.keyPath, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	a.refused(a.confirm(d), http.StatusInternalServerError, "chmod 600")
-	if err := os.Chmod(a.keyPath, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	readableByOthers(t, a.keyPath, true)
+	a.refused(a.confirm(d), http.StatusInternalServerError, "is accessible to")
+	readableByOthers(t, a.keyPath, false)
 	if r := a.confirm(d); r.status != http.StatusOK || !a.result().AllGood {
 		t.Fatal(r.status, r.body)
 	}

@@ -92,9 +92,9 @@ func (b *browser) submit(page, action string, extra url.Values) string {
 	for k := range extra {
 		v.Set(k, extra.Get(k))
 	}
-	req, _ := http.NewRequest("POST", b.base+action, strings.NewReader(v.Encode()))
+	req, _ := http.NewRequest("POST", b.base+"/"+action, strings.NewReader(v.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Origin", b.base)
+	req.Header.Set("Origin", "http://"+req.URL.Host)
 	req.Header.Set("Sec-Fetch-Site", "same-origin")
 	return b.do(req)
 }
@@ -142,15 +142,15 @@ func TestSignOnTwoServers(t *testing.T) {
 	first, code := start(t, s, stdout)
 	u, _ := url.Parse(first)
 	jar, _ := cookiejar.New(nil)
-	b := &browser{t: t, c: &http.Client{Jar: jar, Timeout: 20 * time.Second}, base: "http://" + u.Host, seen: &bytes.Buffer{}}
+	b := &browser{t: t, c: &http.Client{Jar: jar, Timeout: 20 * time.Second}, base: "http://" + u.Host + strings.TrimSuffix(u.Path, "/"), seen: &bytes.Buffer{}}
 	b.c.Transport = &http.Transport{DialContext: loopback(u.Port())}
 	req, _ := http.NewRequest("GET", first, nil)
-	page := b.submit(b.do(req), "/login", url.Values{"code": {code}})
+	page := b.submit(b.do(req), "login", url.Values{"code": {code}})
 	if !strings.Contains(page, "Waiting for your signature (1)") || !strings.Contains(page, "missing: ") {
 		t.Fatalf("overview: %s", page)
 	}
-	page = b.submit(page, "/review", url.Values{"path": {path}})
-	page = b.submit(page, "/sign", nil)
+	page = b.submit(page, "review", url.Values{"path": {path}})
+	page = b.submit(page, "sign", nil)
 	if !strings.Contains(page, "server-1") || !strings.Contains(page, "server-2") {
 		t.Fatalf("result: %s", page)
 	}

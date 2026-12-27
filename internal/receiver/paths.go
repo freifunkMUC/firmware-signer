@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 )
 
@@ -68,7 +69,8 @@ func resolveDir(root *os.Root, dir string) (string, fs.FileInfo, error) {
 			continue
 		}
 		target, err := root.Readlink(next)
-		if hops++; err != nil || hops > maxLinkHops || path.IsAbs(target) {
+		target = filepath.ToSlash(target)
+		if hops++; err != nil || hops > maxLinkHops || path.IsAbs(target) || filepath.VolumeName(target) != "" {
 			return "", nil, fmt.Errorf("%w: unusable symlink", ErrInvalid)
 		}
 		joined := path.Join(done, target)

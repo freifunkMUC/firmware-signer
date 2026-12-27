@@ -1,5 +1,5 @@
 {{define "content"}}<div class="card shadow-sm"><div class="card-body">
 <h1 class="h3">{{clean .Title}}</h1>
 {{if .D}}<p><bdi>{{clean .D}}</bdi></p>{{end}}
-{{if eq .Active "quit"}}<p class="text-body-secondary mb-0">You can close this window.</p>{{else}}<a class="btn btn-outline-secondary" href="/">Back to the overview</a>{{end}}
+{{if eq .Active "quit"}}<p class="text-body-secondary mb-0">You can close this window.</p>{{else}}<a class="btn btn-outline-secondary" href="./">Back to the overview</a>{{end}}
 </div></div>{{end}}

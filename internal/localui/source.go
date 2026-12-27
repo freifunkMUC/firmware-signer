@@ -150,6 +150,7 @@ func (s *Server) trustChanges(ctx context.Context, c *webui.SourceChange, m *man
 		if p, ok := old[m.Branch]; ok {
 			st := manifest.Evaluate(m, p)
 			c.Routers = &st
+			c.GluonFrom = p.Gluon
 		}
 	}
 	if c.From == c.To && !c.Rebuilt {
@@ -159,6 +160,8 @@ func (s *Server) trustChanges(ctx context.Context, c *webui.SourceChange, m *man
 	if err != nil {
 		return nil, err
 	}
+	c.GluonTo = now[m.Branch].Gluon
+	c.MakeChanged = old[m.Branch].Versioned && old[m.Branch].Build != now[m.Branch].Build
 	out := manifest.TrustChanges(old, now)
 	// The old version comes from the same repository. Your own configuration does not have to.
 	for _, t := range manifest.TrustChanges(s.policies, now) {

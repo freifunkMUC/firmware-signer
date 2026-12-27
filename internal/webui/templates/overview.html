@@ -16,21 +16,21 @@
 
 {{define "content"}}{{$d := .D}}
 <h1 class="h3">{{clean .Title}}</h1>
-<form id="review" method="post" action="/review"><input type="hidden" name="csrf" value="{{.CSRF}}"></form>
+<form id="review" method="post" action="review"><input type="hidden" name="csrf" value="{{.CSRF}}"></form>
 {{with $d.Catalog}}{{if .Errors}}<div class="alert alert-danger" role="alert"><strong>Warning:</strong> not every destination could be read. The list may be incomplete.
 <ul class="mb-0">{{range .Errors}}<li><bdi>{{clean .Destination}}</bdi>{{if .Err}}: <bdi>{{clean .Err.Error}}</bdi>{{end}}</li>{{end}}</ul></div>{{end}}
 {{if not .Updated.IsZero}}<p class="small text-body-secondary">Read {{date .Updated}}.</p>{{end}}{{end}}
 
-<form method="get" action="/" class="card shadow-sm mb-3" role="search" aria-label="Filter releases"><div class="card-body row g-2 align-items-end">
+<form method="get" action="./" class="card shadow-sm mb-3" role="search" aria-label="Filter releases"><div class="card-body row g-2 align-items-end">
 <div class="col-sm"><label class="form-label small mb-1" for="branch">Branch</label>
 <select class="form-select" id="branch" name="branch"><option value="">All branches</option>{{range $d.Branches}}<option value="{{.}}"{{if eq . $d.Branch}} selected{{end}}>{{clean .}}</option>{{end}}</select></div>
 <div class="col-sm"><label class="form-label small mb-1" for="missing">Missing signature of</label>
 <select class="form-select" id="missing" name="missing"><option value="">Anyone or nobody</option>{{range $d.Signers}}<option value="{{.}}"{{if eq . $d.Missing}} selected{{end}}>{{clean .}}</option>{{end}}</select></div>
-<div class="col-sm-auto d-flex gap-2"><button class="btn btn-primary" type="submit">Filter</button>{{if $d.Filtered}}<a class="btn btn-outline-secondary" href="/">Clear</a>{{end}}</div>
+<div class="col-sm-auto d-flex gap-2"><button class="btn btn-primary" type="submit">Filter</button>{{if $d.Filtered}}<a class="btn btn-outline-secondary" href="./">Clear</a>{{end}}</div>
 </div></form>
 
 {{if not $d.Catalog}}<div class="alert alert-info" role="status">Nothing has been read yet. Use Refresh.</div>
-{{else if and $d.Empty $d.Filtered}}<div class="alert alert-info" role="status">No release matches this filter. <a class="alert-link" href="/">Show all</a></div>
+{{else if and $d.Empty $d.Filtered}}<div class="alert alert-info" role="status">No release matches this filter. <a class="alert-link" href="./">Show all</a></div>
 {{else if and $d.Empty $d.Unavailable}}<div class="alert alert-warning" role="status">No releases to show, but not every destination could be read.</div>
 {{else if $d.Empty}}<div class="alert alert-info" role="status">No manifests found on the destinations.</div>
 {{else}}

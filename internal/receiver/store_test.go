@@ -1,12 +1,10 @@
-//go:build unix
-
 package receiver
 
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -30,7 +28,7 @@ func TestAppendAndAlready(t *testing.T) {
 		t.Fatal("wrong file hash")
 	}
 	info, _ := os.Stat(filepath.Join(root, testPath))
-	if info.Mode().Perm() != 0o640 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o640 {
 		t.Fatalf("mode %v", info.Mode())
 	}
 	before := info.ModTime()
@@ -53,7 +51,7 @@ func TestRefusals(t *testing.T) {
 	write(t, root, "v1.0.0/sysupgrade/beta.manifest", text("stable"))
 	write(t, root, "v1.0.0/sysupgrade/broken.manifest", "rubbish")
 	write(t, root, "v1.0.0/sysupgrade/big.manifest", text("big")+strings.Repeat("x", maxManifestSize))
-	if err := syscall.Mkfifo(filepath.Join(root, "v1.0.0/sysupgrade/fifo.manifest"), 0o644); err != nil {
+	if err := makeFIFO(filepath.Join(root, "v1.0.0/sysupgrade/fifo.manifest"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Mkdir(filepath.Join(root, "v1.0.0/sysupgrade/dir.manifest"), 0o755); err != nil {

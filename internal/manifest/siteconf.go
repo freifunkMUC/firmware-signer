@@ -79,7 +79,7 @@ func ParseSite(files map[string][]byte) (map[string]Policy, error) {
 		}
 	}
 	for name, pol := range policies {
-		pol.Build, pol.Versioned = makeRules(files), true
+		pol.Build, pol.Gluon, pol.Versioned = makeRules(files), gluonRef(files), true
 		policies[name] = pol
 	}
 	return policies, nil
@@ -89,19 +89,40 @@ func ParseSite(files map[string][]byte) (map[string]Policy, error) {
 var MakeFiles = []string{"Makefile", "site.mk"}
 
 // ordinary are lines that change with every release and can do nothing else: plain values, comments, empty lines.
-var ordinary = regexp.MustCompile(`^\s*(#.*[^\\])?$|^(GLUON_GIT_REF|GLUON_RELEASE\w*|GLUON_PRIORITY)\s*[:?]?=\s*[\w.~:/+-]*\s*(#.*[^\\])?$`)
+var ordinary = regexp.MustCompile(`^\s*(#.*)?$|^(GLUON_GIT_REF|GLUON_RELEASE\w*|GLUON_PRIORITY)\s*[:?]?=\s*[\w.~:/+-]*\s*(#.*)?$`)
 
 // makeRules returns the make files without ordinary lines. There are too many ways to set a variable to look for them.
 func makeRules(files map[string][]byte) string {
 	var out strings.Builder
 	for _, name := range MakeFiles {
+		joined := false
 		for l := range strings.Lines(string(files[name])) {
-			if l = strings.TrimRight(l, "\n"); !ordinary.MatchString(l) {
+			// A backslash or carriage return may join lines. Such a line is never ordinary, nor is the one after it:
+			// an empty line there would cut off the rest.
+			l = strings.TrimRight(l, "\n")
+			special := strings.ContainsAny(l, "\\\r")
+			if special || joined || !ordinary.MatchString(l) {
 				out.WriteString(name + ":" + l + "\n")
 			}
+			joined = special
 		}
 	}
 	return out.String()
+}
+
+var gluonLine = regexp.MustCompile(`(?m)^[^\S\n]*GLUON_GIT_REF[^\S\n]*[:?+]*=([^#\n]*)`)
+
+// gluonRef returns the Gluon version as it is written. If it is set more than once, all of them.
+func gluonRef(files map[string][]byte) string {
+	var out []string
+	for _, name := range MakeFiles {
+		for _, m := range gluonLine.FindAllStringSubmatch(string(files[name]), -1) {
+			if v := strings.TrimSpace(m[1]); v != "" && !slices.Contains(out, v) {
+				out = append(out, v)
+			}
+		}
+	}
+	return strings.Join(out, ", ")
 }
 
 func (p *confParser) peek(n int) token {

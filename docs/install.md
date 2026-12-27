@@ -3,7 +3,7 @@
 The receiver can only add a valid signature of a key in `site.conf` to a manifest that is already there.
 It has no password: the signature is the permission. [Check the program](verify.md) first, then run these from a checkout of the tag.
 
-You need one receiver per firmware server. Signers reach it over [HTTPS](#https) or [SSH](#ssh).
+The server needs Linux. You need one receiver per firmware server. Signers reach it over [HTTPS](#https) or [SSH](#ssh).
 
 ## Common
 
