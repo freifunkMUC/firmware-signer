@@ -9,25 +9,57 @@
         "name": "webfrontend03",
         "type": "http",
         "url": "https://firmware-signer.ffmuc.net",
-        "connect": "webfrontend03.ext.ffmuc.net"
+        "connect": "webfrontend03.ext.ffmuc.net",
+        "manifests": [
+          "gluon-v2025.1.x_v2023.1.x/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x_v2023.1.x/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x_v2023.1.x/experimental/sysupgrade/experimental.manifest",
+          "gluon-v2025.1.x-parker/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x-parker/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x-parker/experimental/sysupgrade/experimental.manifest"
+        ]
       },
       {
         "name": "webfrontend04",
         "type": "http",
         "url": "https://firmware-signer.ffmuc.net",
-        "connect": "webfrontend04.ext.ffmuc.net"
+        "connect": "webfrontend04.ext.ffmuc.net",
+        "manifests": [
+          "gluon-v2025.1.x_v2023.1.x/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x_v2023.1.x/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x_v2023.1.x/experimental/sysupgrade/experimental.manifest",
+          "gluon-v2025.1.x-parker/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x-parker/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x-parker/experimental/sysupgrade/experimental.manifest"
+        ]
       },
       {
         "name": "webfrontend05",
         "type": "http",
         "url": "https://firmware-signer.ffmuc.net",
-        "connect": "webfrontend05.ext.ffmuc.net"
+        "connect": "webfrontend05.ext.ffmuc.net",
+        "manifests": [
+          "gluon-v2025.1.x_v2023.1.x/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x_v2023.1.x/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x_v2023.1.x/experimental/sysupgrade/experimental.manifest",
+          "gluon-v2025.1.x-parker/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x-parker/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x-parker/experimental/sysupgrade/experimental.manifest"
+        ]
       },
       {
         "name": "webfrontend06",
         "type": "http",
         "url": "https://firmware-signer.ffmuc.net",
-        "connect": "webfrontend06.ext.ffmuc.net"
+        "connect": "webfrontend06.ext.ffmuc.net",
+        "manifests": [
+          "gluon-v2025.1.x_v2023.1.x/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x_v2023.1.x/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x_v2023.1.x/experimental/sysupgrade/experimental.manifest",
+          "gluon-v2025.1.x-parker/stable/sysupgrade/stable.manifest",
+          "gluon-v2025.1.x-parker/testing/sysupgrade/testing.manifest",
+          "gluon-v2025.1.x-parker/experimental/sysupgrade/experimental.manifest"
+        ]
       }
     ]
   }

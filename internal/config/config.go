@@ -49,7 +49,7 @@ type Destination struct {
 	Dir     string `json:"dir,omitempty"`
 	// Connect pins the address of an http destination; TLS still checks the name in URL.
 	Connect string `json:"connect,omitempty"`
-	// Manifests are the paths below URL to read from a plain web server, which cannot list or store anything.
+	// Manifests are the paths below URL to read. A plain web server needs them, a receiver lists all without them.
 	Manifests []string `json:"manifests,omitempty"`
 }
 
@@ -214,7 +214,10 @@ func (d Destination) Validate() error {
 	var err error
 	switch d.Type {
 	case TypeHTTP:
-		allowed, err = []string{"url", "connect"}, d.checkHTTP()
+		allowed, err = []string{"url", "connect", "manifests"}, d.checkHTTP()
+		if err == nil && len(d.Manifests) > maxWebManifests {
+			err = fmt.Errorf("manifests must name at most %d paths", maxWebManifests)
+		}
 	case TypeSSH:
 		allowed, err = []string{"host", "command"}, d.checkSSH()
 	case TypeWeb:

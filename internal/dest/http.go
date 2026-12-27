@@ -25,6 +25,7 @@ const (
 type httpBackend struct {
 	base   *url.URL
 	client *http.Client
+	paths  []string // if set, only these are listed
 }
 
 func newHTTP(c config.Destination) (*httpBackend, error) {
@@ -32,7 +33,11 @@ func newHTTP(c config.Destination) (*httpBackend, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &httpBackend{base: base, client: &http.Client{
+	paths, err := namedPaths(c.Manifests)
+	if err != nil {
+		return nil, err
+	}
+	return &httpBackend{base: base, paths: paths, client: &http.Client{
 		Transport: newTransport(base, c.Connect),
 		Timeout:   requestTimeout,
 		// A redirect is reported as its status; the signature goes to the configured server only.
@@ -82,6 +87,9 @@ func pinned(base *url.URL, connect string) string {
 }
 
 func (h *httpBackend) List(ctx context.Context) ([]wire.Item, error) {
+	if len(h.paths) > 0 {
+		return listNamed(ctx, h.paths, h.Read)
+	}
 	data, err := h.do(ctx, http.MethodGet, h.base.JoinPath("v1", "manifests"), nil, maxListSize)
 	if err != nil {
 		return nil, err

@@ -20,7 +20,6 @@ var ErrReadOnly = errors.New("this destination is read only, add the signature b
 // webBackend reads known manifests from a plain web server.
 type webBackend struct {
 	*httpBackend
-	paths []string
 }
 
 func newWeb(c config.Destination) (*webBackend, error) {
@@ -28,19 +27,28 @@ func newWeb(c config.Destination) (*webBackend, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, p := range c.Manifests {
+	return &webBackend{h}, nil
+}
+
+func (w *webBackend) List(ctx context.Context) ([]wire.Item, error) {
+	return listNamed(ctx, w.paths, w.Read)
+}
+
+// namedPaths checks and sorts the manifests that a configuration names.
+func namedPaths(manifests []string) ([]string, error) {
+	for _, p := range manifests {
 		if !validPath(p) || !strings.HasSuffix(p, ".manifest") {
 			return nil, fmt.Errorf("manifest %q: want a path below url that ends in .manifest", CleanText(p))
 		}
 	}
-	return &webBackend{h, slices.Compact(slices.Sorted(slices.Values(c.Manifests)))}, nil
+	return slices.Compact(slices.Sorted(slices.Values(manifests))), nil
 }
 
-// List fails as a whole if one manifest is gone: a shorter list would look as if nothing was to be signed.
-func (w *webBackend) List(ctx context.Context) ([]wire.Item, error) {
+// listNamed fails as a whole if one manifest is gone: a shorter list would look as if nothing was to be signed.
+func listNamed(ctx context.Context, paths []string, read func(context.Context, string) ([]byte, error)) ([]wire.Item, error) {
 	var out []wire.Item
-	for _, p := range w.paths {
-		data, err := w.Read(ctx, p)
+	for _, p := range paths {
+		data, err := read(ctx, p)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p, err)
 		}

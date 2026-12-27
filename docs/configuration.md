@@ -44,7 +44,7 @@ Every place that holds the manifests. The tool reads all of them and warns if th
 
 | `type` | how it works | settings | on the server |
 |--------|--------------|----------|---------------|
-| `http` | HTTPS | `url`, optional `connect` to pin the address | [`firmware-signer receive`](install.md#https) behind a TLS proxy |
+| `http` | HTTPS | `url`, optional `connect` to pin the address and `manifests` to see only those | [`firmware-signer receive`](install.md#https) behind a TLS proxy |
 | `ssh` | your SSH login | `host`, `command` | a forced command with [`receive-stdio`](install.md#ssh) |
 | `dir` | a local or mounted directory | `dir` | nothing |
 | `web` | plain HTTPS, read only | `url`, `manifests` (paths below it) | nothing, the signature is added by hand |
@@ -60,7 +60,7 @@ says so. This shows the difference and asks before it adds or removes anything:
 firmware-signer init -refresh
 ```
 
-It compares `web` destinations by their address and leaves everything else as it is. Manifests you do not want go into
+It compares destinations that name `manifests` by their address and leaves everything else as it is. Manifests you do not want go into
 `ignore`, then nobody mentions them again.
 
 ## Source of the firmware

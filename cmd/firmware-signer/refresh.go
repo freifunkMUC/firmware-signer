@@ -60,7 +60,7 @@ func refresh(ctx context.Context, e env, file string) error {
 	diffs, matched := communities.Differences(loaded, known)
 	switch {
 	case !matched:
-		fmt.Fprintln(e.stdout, "No web destination has the address of a community this program knows. Nothing was compared.")
+		fmt.Fprintln(e.stdout, "No destination with a list of manifests has the address of a community this program knows. Nothing was compared.")
 		return nil
 	case len(diffs) == 0:
 		fmt.Fprintln(e.stdout, "The manifests are those this program knows. Nothing to do.")
