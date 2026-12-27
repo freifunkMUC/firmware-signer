@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -146,5 +147,111 @@ func TestUpdateNeedsAFileInATemporaryDirectory(t *testing.T) {
 	}
 	if err := os.Chmod(file, 0o700); err != nil || temporary(file) {
 		t.Error("an ordinary program in a private directory is taken for one", err)
+	}
+}
+
+// A failing update must not end with 0.
+func TestUpdateExitCodeOnError(t *testing.T) {
+	e, _, errOut := testEnv(nil)
+	if code := run(context.Background(), e, []string{"update", "-file", "missing"}); code != exitError || errOut.Len() == 0 {
+		t.Error(code, errOut)
+	}
+}
+
+func TestRefreshKeepsLinkAndMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("links and modes")
+	}
+	dir := t.TempDir()
+	file, link := filepath.Join(dir, "real.json"), filepath.Join(dir, "config.json")
+	e, _, errOut := testEnv(nil)
+	if code := run(context.Background(), e, []string{"init", "-config", file, "ffmuc"}); code != exitOK {
+		t.Fatal(errOut)
+	}
+	c, err := config.Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Destinations[0].Manifests = c.Destinations[0].Manifests[1:]
+	data, _ := json.Marshal(c)
+	if err := os.WriteFile(file, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(file, link); err != nil {
+		t.Fatal(err)
+	}
+	e, _, errOut = testEnv(nil)
+	e.stdin = strings.NewReader("y\n")
+	if code := run(context.Background(), e, []string{"init", "-refresh", "-config", link}); code != exitOK {
+		t.Fatal(errOut)
+	}
+	if st, err := os.Lstat(link); err != nil || st.Mode()&os.ModeSymlink == 0 {
+		t.Error("the link was replaced", err)
+	}
+	if st, err := os.Stat(file); err != nil || st.Mode().Perm() != 0o600 {
+		t.Error(st.Mode(), err)
+	}
+}
+
+func TestRefreshCancelled(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "config.json")
+	e, _, errOut := testEnv(nil)
+	if code := run(context.Background(), e, []string{"init", "-config", file, "ffmuc"}); code != exitOK {
+		t.Fatal(errOut)
+	}
+	c, err := config.Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Destinations[0].Manifests = c.Destinations[0].Manifests[1:]
+	before, _ := json.Marshal(c)
+	if err := os.WriteFile(file, before, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	e, _, _ = testEnv(nil)
+	e.stdin = strings.NewReader("y\n")
+	run(ctx, e, []string{"init", "-refresh", "-config", file})
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Error("changed although cancelled")
+	}
+}
+
+// yesThenCancel says y to the first question and presses Ctrl-C at the second.
+type yesThenCancel struct {
+	cancel func()
+	n      int
+}
+
+func (r *yesThenCancel) Read(p []byte) (int, error) {
+	if r.n++; r.n == 1 {
+		return copy(p, "y\n"), nil
+	}
+	r.cancel()
+	return 0, io.EOF
+}
+
+func TestRefreshCancelAfterAYes(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "config.json")
+	e, _, errOut := testEnv(nil)
+	if code := run(context.Background(), e, []string{"init", "-config", file, "ffmuc"}); code != exitOK {
+		t.Fatal(errOut)
+	}
+	c, err := config.Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Destinations[0].Manifests = append(c.Destinations[0].Manifests[1:], "gone/sysupgrade/stable.manifest")
+	before, _ := json.Marshal(c)
+	if err := os.WriteFile(file, before, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	e, _, _ = testEnv(nil)
+	e.stdin = &yesThenCancel{cancel: cancel}
+	run(ctx, e, []string{"init", "-refresh", "-config", file})
+	if after, _ := os.ReadFile(file); string(after) != string(before) {
+		t.Error("changed although cancelled")
 	}
 }

@@ -63,7 +63,6 @@ and guard them as well.
 
 4. Confirm. The tool signs exactly the manifest you saw, adds the signature on every server, reads it back and checks it.
 
-
    ![Result](images/result.png)
 
 If a server cannot be reached, press "Retry" later. If your servers only offer plain downloads, the page shows the
@@ -81,7 +80,7 @@ Better, on Linux and macOS: let the starter [check the program](verify.md) every
 each new version:
 
 ```sh
-firmware-signer launcher /home/alice/bin/run-verified.sh v1.0.0 /home/alice/bin/firmware-signer_linux_amd64 ui
+firmware-signer launcher /home/alice/bin/run-verified.sh v1.0.0 /home/alice/.local/bin/firmware-signer ui
 ```
 
 To remove it, delete the files it names.

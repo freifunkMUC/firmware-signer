@@ -243,7 +243,7 @@ func TestBuildStates(t *testing.T) {
 		out := render(t, "overview", p)
 		checkSafe(t, out)
 		for _, s := range []string{want, strings.Repeat("9a", 8) + "…", strings.Repeat("9a", 32), "some detail",
-			"gh attestation verify &lt;file&gt; --repo freifunkMUC/firmware-signer", "could fake"} {
+			"docs/verify.md#by-hand", "could fake"} {
 			if !strings.Contains(out, s) {
 				t.Errorf("%q: missing %q", state, s)
 			}
@@ -381,5 +381,15 @@ func TestSignatureCount(t *testing.T) {
 		if got := signatures(st); got != want {
 			t.Errorf("%q, want %q", got, want)
 		}
+	}
+}
+
+func TestNothingToSign(t *testing.T) {
+	done := OverviewData{Catalog: &catalog.Catalog{Releases: []catalog.Release{{}}}}
+	if out := render(t, "overview", Page{Data: done}); !strings.Contains(out, "Nothing needs a signature") || strings.Contains(out, "No manifests found") {
+		t.Error(out)
+	}
+	if out := render(t, "overview", Page{Data: OverviewData{Catalog: &catalog.Catalog{}}}); !strings.Contains(out, "No manifests found") {
+		t.Error(out)
 	}
 }

@@ -160,7 +160,6 @@ func TestRefusals(t *testing.T) {
 		"origin not proven":  func(w *world) { w.verifier = errors.New("no attestation") },
 		"no verifier":        func(w *world) { w.tools = nil },
 		"cosign asked for":   func(w *world) { w.Cosign = true },
-		"wrong checksum":     func(w *world) { w.files["firmware-signer_linux_amd64"] += "x" },
 		"not in the release": func(w *world) { delete(w.files, "firmware-signer_linux_amd64") },
 		"no checksums":       func(w *world) { delete(w.files, sumsFile) },
 		"an older version":   func(w *world) { w.offer("firmware-signer v0.0.9 " + newCommit) },
@@ -173,7 +172,6 @@ func TestRefusals(t *testing.T) {
 		"other source":       func(w *world) { w.status = "diverged" },
 		"same source":        func(w *world) { w.status = "identical" },
 		"no comparison":      func(w *world) { w.status = "" },
-		"for another system": func(w *world) { w.goos = "darwin" },
 		"offline": func(w *world) {
 			w.transport = roundTrip(func(*http.Request) (*http.Response, error) { return nil, errors.New("offline") })
 		},

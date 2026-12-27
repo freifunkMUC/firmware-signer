@@ -12,7 +12,7 @@ On Linux and macOS, start the program only through [`packaging/run-verified.sh`]
 script from a checkout you have read. It checks the attestation before every start and refuses to start anything else:
 
 ```sh
-run-verified.sh v1.0.0 ~/Downloads/firmware-signer_linux_amd64 ui
+run-verified.sh v1.0.0 ~/.local/bin/firmware-signer ui
 ```
 
 It uses `gh`, or cosign if `FIRMWARE_SIGNER_BUNDLE` names the bundle file.
@@ -20,22 +20,23 @@ It uses `gh`, or cosign if `FIRMWARE_SIGNER_BUNDLE` names the bundle file.
 ## Updating
 
 `firmware-signer ui` says when there is a newer release, unless it runs with `-no-self-check` or is not an unchanged
-release itself. Nothing is installed by itself: an update that nobody looked at
-would carry a bad release to every signing key. Once the installed program is checked, it can check the next one:
+release itself. Nothing is installed by itself: an update that nobody looked at would carry a bad release to every signing
+key. Once the installed program is checked, it can check the next one:
 
 ```sh
 firmware-signer update
 ```
 
-It exists since v0.1.1; get that version by hand. It loads the release, makes the check below with `gh` or cosign, and
-refuses anything that does not continue the source of the installed version. Then it links the changes and asks. **Read them before you answer.** The version before stays next to the program as
-`firmware-signer.old`; to go back, move it to the old name. `-check` only looks.
+It exists since v0.1.1; install that version by hand. It loads the newest release, checks it [as below](#by-hand) with `gh`
+or cosign, and refuses a release whose source does not continue the installed one. Then it shows a link to the changes and
+asks. **Read them before you answer.** The old version stays next to the program as `firmware-signer.old`; to go back,
+rename it. `-check` only looks.
 
 With `run-verified.sh`, name the file with `-file`. Afterwards use the new tag and commit in your call, and write the
 [starter](signing.md#start-it-from-the-menu) again:
 
 ```sh
-run-verified.sh v1.0.0 ~/bin/firmware-signer_linux_amd64 update -file ~/bin/firmware-signer_linux_amd64
+run-verified.sh v1.0.0 ~/.local/bin/firmware-signer update -file ~/.local/bin/firmware-signer
 ```
 
 On a firmware server install the receiver with your configuration management instead, with a fixed version and checksum.
@@ -43,9 +44,9 @@ On a firmware server install the receiver with your configuration management ins
 The list of manifests is part of your configuration, so an update does not change it, see
 [configuration](configuration.md#manifests-of-your-community).
 
-## By hand, or on Windows
+## By hand
 
-With the GitHub CLI (`gh auth login` once):
+With the GitHub CLI (`gh auth login` once); for PowerShell see the [quick start](../README.md#quick-start):
 
 ```sh
 gh attestation verify firmware-signer_linux_amd64 --repo freifunkMUC/firmware-signer \

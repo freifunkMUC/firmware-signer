@@ -8,7 +8,7 @@ import (
 )
 
 const selfCheckCaveat = "A manipulated program can print anything here. " +
-	"packaging/run-verified.sh checks from outside, see docs/install.md."
+	"packaging/run-verified.sh checks from outside, see docs/verify.md."
 
 func runSelfCheck(ctx context.Context, e env, args []string) (int, error) {
 	if err := parseFlags(newFlagSet(e, "self-check"), args); err != nil {

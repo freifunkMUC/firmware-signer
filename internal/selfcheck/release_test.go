@@ -2,6 +2,7 @@ package selfcheck
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -77,5 +78,42 @@ func TestAhead(t *testing.T) {
 	rt := roundTrip(func(*http.Request) (*http.Response, error) { return reply(403, `{"status":"ahead"}`, ""), nil })
 	if Ahead(context.Background(), rt, "aaa", "bbb") == nil {
 		t.Error("accepted an error")
+	}
+}
+
+func TestNoTokenInErrors(t *testing.T) {
+	rt := roundTrip(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host == "github.com" {
+			return reply(302, "", "https://objects.githubusercontent.com/x?token=SECRET"), nil
+		}
+		return nil, errors.New("broken")
+	})
+	if _, err := Fetch(context.Background(), rt, "v1.2.3", "SHA256SUMS", 10); err == nil || strings.Contains(err.Error(), "SECRET") {
+		t.Error(err)
+	}
+}
+
+func TestNoNewestForModified(t *testing.T) {
+	line := sum("something else") + "  firmware-signer_linux_amd64\n"
+	c := newChecker(t, func(r *http.Request) (*http.Response, error) {
+		if strings.HasSuffix(r.URL.Path, "/latest") {
+			return reply(302, "", releases+"/tag/v9.0.0"), nil
+		}
+		return reply(200, line, ""), nil
+	})
+	if got := c.check(context.Background(), "v1.2.3"); got.State != Modified || got.Newest != "" {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestAheadDoesNotFollowRedirects(t *testing.T) {
+	rt := roundTrip(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host == "api.github.com" {
+			return reply(302, "", "https://example.org/x"), nil
+		}
+		return reply(200, `{"status":"ahead"}`, ""), nil
+	})
+	if err := Ahead(context.Background(), rt, "a", "b"); err == nil {
+		t.Error("an answer from elsewhere was accepted")
 	}
 }

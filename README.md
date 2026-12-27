@@ -24,25 +24,28 @@ The steps below load the newest [release](https://github.com/freifunkMUC/firmwar
 the [check](docs/verify.md) passes, and set up Freifunk München. `firmware-signer init` lists the other communities;
 yours is missing? [Write the configuration](docs/configuration.md) or [add it here](docs/communities.md).
 
+**If the check fails, nothing is installed:** delete the file, do not start it, and ask your community. If `gh` does not know
+`attestation`, it is too old: take the newest one from its website.
+
 <details>
 <summary><b>Linux</b></summary>
 
 ```sh
 v=v0.1.1                          # the newest release
 f=firmware-signer_linux_amd64     # on ARM: firmware-signer_linux_arm64
-gh release download $v --repo freifunkMUC/firmware-signer --pattern $f
+gh release download $v --repo freifunkMUC/firmware-signer --pattern $f --clobber
 gh attestation verify $f --repo freifunkMUC/firmware-signer \
   --signer-workflow freifunkMUC/firmware-signer/.github/workflows/release.yml \
   --source-ref refs/tags/$v --deny-self-hosted-runners &&
   mkdir -p ~/.local/bin && install -m 755 $f ~/.local/bin/firmware-signer
 ```
 
-If the shell does not find `firmware-signer`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.profile` and log in
-again.
+If the shell does not find `firmware-signer`, run `export PATH="$HOME/.local/bin:$PATH"` now, and add that line to
+`~/.profile` if a new terminal does not find it either.
 
 ```sh
-firmware-signer init ffmuc
-chmod 600 ~/.ecdsa/id_y25519      # your key, readable by you only
+firmware-signer init ffmuc        # prints where it expects your key
+chmod 600 ~/.ecdsa/id_y25519      # your key; none yet? see "signing key" above
 ln -s ~/.ecdsa/id_y25519 ~/.config/firmware-signer/secret
 firmware-signer ui
 ```
@@ -57,19 +60,19 @@ Later: `firmware-signer update`.
 ```sh
 v=v0.1.1                           # the newest release
 f=firmware-signer_darwin_arm64     # Intel: firmware-signer_darwin_amd64
-gh release download $v --repo freifunkMUC/firmware-signer --pattern $f
+gh release download $v --repo freifunkMUC/firmware-signer --pattern $f --clobber
 gh attestation verify $f --repo freifunkMUC/firmware-signer \
   --signer-workflow freifunkMUC/firmware-signer/.github/workflows/release.yml \
   --source-ref refs/tags/$v --deny-self-hosted-runners &&
   mkdir -p ~/.local/bin && install -m 755 $f ~/.local/bin/firmware-signer
 ```
 
-If the shell does not find `firmware-signer`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zprofile` and open a new
-terminal.
+If the shell does not find `firmware-signer`, run `export PATH="$HOME/.local/bin:$PATH"` now, and add that line to
+`~/.zprofile` if a new terminal does not find it either.
 
 ```sh
-firmware-signer init ffmuc
-chmod 600 ~/.ecdsa/id_y25519       # your key, readable by you only
+firmware-signer init ffmuc         # prints where it expects your key
+chmod 600 ~/.ecdsa/id_y25519       # your key; none yet? see "signing key" above
 ln -s ~/.ecdsa/id_y25519 "$HOME/Library/Application Support/firmware-signer/secret"
 firmware-signer ui
 ```
@@ -87,17 +90,19 @@ The program has no Apple certificate. If you loaded it with a browser, macOS blo
 ```powershell
 $v = 'v0.1.1'   # the newest release
 $f = 'firmware-signer_windows_amd64.exe'
-gh release download $v --repo freifunkMUC/firmware-signer --pattern $f
+gh release download $v --repo freifunkMUC/firmware-signer --pattern $f --clobber
 gh attestation verify $f --repo freifunkMUC/firmware-signer `
   --signer-workflow freifunkMUC/firmware-signer/.github/workflows/release.yml `
   --source-ref refs/tags/$v --deny-self-hosted-runners
-if ($LASTEXITCODE -eq 0) {
+if ($? -and $LASTEXITCODE -eq 0) {
   Unblock-File $f   # no Microsoft certificate: allow this one file
   $dir = "$env:LOCALAPPDATA\Programs\firmware-signer"
   New-Item -ItemType Directory -Force $dir | Out-Null
   Copy-Item $f "$dir\firmware-signer.exe"
   $path = [Environment]::GetEnvironmentVariable('Path', 'User')
-  [Environment]::SetEnvironmentVariable('Path', "$path;$dir", 'User')
+  if (";$path;" -notlike "*;$dir;*") {
+    [Environment]::SetEnvironmentVariable('Path', "$path;$dir", 'User')
+  }
 }
 ```
 

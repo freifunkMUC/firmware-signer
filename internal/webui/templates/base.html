@@ -32,7 +32,7 @@
 {{if .B.SHA256}}<details><summary>SHA-256 <code>{{clean .B.Short}}</code></summary><code class="d-block" data-copy="{{.B.SHA256}}">{{clean .B.SHA256}}</code></details>{{end}}
 {{if .B.Link}}<div><a href="{{.B.Link}}" rel="noreferrer noopener">Release page on GitHub</a></div>{{end}}
 <p class="mt-2 mb-1">A tampered program could fake these lines. The reliable check is done from outside, on the file you started:</p>
-<code class="d-block" data-copy="gh attestation verify &lt;file&gt; --repo freifunkMUC/firmware-signer">gh attestation verify &lt;file&gt; --repo freifunkMUC/firmware-signer</code>
+<div><a href="https://github.com/freifunkMUC/firmware-signer/blob/main/docs/verify.md#by-hand" rel="noreferrer noopener">how to check a file by hand</a></div>
 </section>
 </div></div></footer>
 </body></html>{{end}}
