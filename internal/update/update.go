@@ -141,7 +141,7 @@ func (u Updater) Run(ctx context.Context, file string) error {
 	}
 	// The link shows only what the new commit adds. An older or another line of source would look like no change.
 	if err := selfcheck.Ahead(network, u.transport, old.Commit, commit); err != nil {
-		return fmt.Errorf("%s does not continue the source of %s, nothing was changed: %w", tag, old.Version, err)
+		return fmt.Errorf("cannot tell that %s continues the source of %s, nothing was changed: %w", tag, old.Version, err)
 	}
 	if !u.confirm(ctx, file, tag, old, commit) {
 		fmt.Fprintln(u.Out, "Nothing was changed.")
@@ -273,9 +273,10 @@ func verifier(cosign bool, file, bundle, tag, commit string) []string {
 func (u Updater) confirm(ctx context.Context, file, tag string, old Program, commit string) bool {
 	fmt.Fprintf(u.Out, "Checked: %s was built by the release workflow of %s from commit %s.\n\n"+
 		"That does not show that the source is good, and the new program will read your key. Look at what changed:\n"+
-		"  https://%s/compare/%s...%s\n\nReplace %s %s by %s? [y/N] ",
+		"  https://%s/compare/%s...%s\n\nTo replace %s %s, type the new version, %s: ",
 		tag, repository, commit, module, old.Commit, commit, file, old.Version, tag)
-	if ask.New(u.In).Yes(ctx) {
+	// Not y: that may still be in the input from before the question.
+	if ask.New(u.In).Typed(ctx, tag) {
 		return true
 	}
 	fmt.Fprintln(u.Out)

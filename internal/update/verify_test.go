@@ -13,12 +13,12 @@ import (
 	"testing"
 )
 
-// cancelOnAnswer delivers "y" and cancels at the same moment, as Ctrl-C followed by a typed answer does.
+// cancelOnAnswer delivers the answer and cancels at the same moment, as Ctrl-C followed by a typed answer does.
 type cancelOnAnswer struct{ cancel func() }
 
 func (c cancelOnAnswer) Read(p []byte) (int, error) {
 	c.cancel()
-	return copy(p, "y\n"), io.EOF
+	return copy(p, "v0.2.0\n"), io.EOF
 }
 
 func TestNoInstallAfterCancel(t *testing.T) {

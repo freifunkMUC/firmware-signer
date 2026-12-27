@@ -91,10 +91,12 @@ cosign whether the release workflow built the new file from the tag and the comm
 exactly that commit, wherever the tag points by then. It refuses a commit that does not continue the installed one, because
 the link would then not show what is missing.
 
-Does not: judge the changes. **Whoever answers yes without reading them trusts everybody who can push and tag.** Whoever
+Does not: judge the changes. **Whoever confirms without reading them trusts everybody who can push and tag.** Whoever
 controls the connection or the release page can hide an update, or name an earlier one as the latest. The answer of `gh` or
-cosign counts for as much as these programs, their settings and your `PATH`. That one commit continues the other is what
-GitHub says.
+cosign counts for as much as these programs, their settings and your `PATH`, and it is the word of GitHub and Sigstore: that
+the file was built there, and that one commit continues the other. GitHub's comparison folds large and generated files and
+shows a new dependency only as a line in `go.mod`; for a real review compare the two commits in a checkout. `gh` asks with
+your account. The kept `firmware-signer.old` can still be started, delete it when you no longer need it.
 
 ### The self-check
 

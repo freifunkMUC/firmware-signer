@@ -47,7 +47,7 @@ func newWorld(t *testing.T) *world {
 	w.files = map[string]string{bundleFile: "{}"}
 	w.offer("firmware-signer v0.2.0 " + newCommit)
 	w.Updater = Updater{
-		In: strings.NewReader("y\n"), Out: &w.out, goos: "linux", goarch: "amd64",
+		In: strings.NewReader("v0.2.0\n"), Out: &w.out, goos: "linux", goarch: "amd64",
 		inspect: func(file string) (Program, error) {
 			data, err := os.ReadFile(file)
 			if err != nil {
@@ -188,7 +188,7 @@ func TestRefusals(t *testing.T) {
 }
 
 func TestOnlyWithAYes(t *testing.T) {
-	for _, answer := range []string{"", "\n", "n\n", "yess\n", "v0.2.0\n"} {
+	for _, answer := range []string{"", "\n", "n\n", "y\n", "yes\n", "v0.1.0\n", "v0.2.0x\n"} {
 		w := newWorld(t)
 		w.In = strings.NewReader(answer)
 		if err := w.Run(t.Context(), w.file); err != nil {
@@ -213,7 +213,7 @@ func TestOnlyWithAYes(t *testing.T) {
 
 type changing struct{ then func() }
 
-func (c changing) Read(p []byte) (int, error) { c.then(); return copy(p, "y\n"), io.EOF }
+func (c changing) Read(p []byte) (int, error) { c.then(); return copy(p, "v0.2.0\n"), io.EOF }
 
 func TestChangedDuringTheQuestion(t *testing.T) {
 	w := newWorld(t)

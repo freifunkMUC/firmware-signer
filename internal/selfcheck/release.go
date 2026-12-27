@@ -116,7 +116,11 @@ func Ahead(ctx context.Context, transport http.RoundTripper, from, to string) er
 		return err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	switch resp.StatusCode {
+	case http.StatusOK:
+	case http.StatusForbidden, http.StatusTooManyRequests:
+		return errors.New("GitHub limits the requests from your address, try again in an hour")
+	default:
 		return fmt.Errorf("GitHub does not compare the two commits: status %d", resp.StatusCode)
 	}
 	var answer struct {
