@@ -1,0 +1,14 @@
+{{define "safety"}}<aside class="safety small text-body mb-3 py-2 px-3" id="safety" aria-label="Safety notice">This tool never asks for your private key. It has no upload field. Compare the address in your browser with the link in your terminal, not with anything a page says. If a page asks you to upload or paste the key, it is not this tool: close it.</aside>{{end}}
+
+{{define "count"}}{{signatures .}}{{end}}
+
+{{define "state"}}{{if .Complete}}<span class="badge text-bg-success">✓ complete</span>{{else}}<span class="badge text-bg-warning">! incomplete</span>{{end}}{{end}}
+
+{{define "names"}}{{range $i, $s := .}}{{if $i}}, {{end}}<bdi title="{{$s.Key}}">{{if $s.Name}}{{clean $s.Name}}{{else}}{{printf "%.8s" $s.Key.String}}{{end}}</bdi>{{else}}nobody{{end}}{{end}}
+
+{{define "copies"}}<ul class="list-unstyled small mb-0">{{range .}}<li class="d-flex flex-wrap align-items-center gap-2 py-1">
+<bdi class="fw-semibold">{{clean .Destination}}</bdi>
+{{if .Err}}<span class="badge text-bg-danger">✕ unreachable</span><span class="text-body-secondary"><bdi>{{clean .Err.Error}}</bdi></span>
+{{else}}{{template "state" .Status}}<span class="text-body-secondary">{{template "count" .Status}}</span>{{end}}</li>{{else}}<li class="text-body-secondary">No destination has this file.</li>{{end}}</ul>{{end}}
+
+{{define "warnrelease"}}{{if .BodiesDiffer}}<div class="alert alert-danger py-2 small" role="alert"><strong>Warning:</strong> the destinations hold different manifests under this path.</div>{{end}}{{end}}

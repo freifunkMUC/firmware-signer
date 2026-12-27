@@ -1,0 +1,88 @@
+{{define "entry"}}<bdi class="fw-semibold">{{clean .Model}}</bdi> <span class="text-body-secondary"><bdi>{{clean .Version}}</bdi> · {{size .Size}}</span>
+<div class="text-body-secondary"><bdi>{{clean .File}}</bdi></div><div><code>{{clean .SHA256}}</code></div>{{end}}
+
+{{define "entries"}}<ul class="list-group list-group-flush small">{{range .}}<li class="list-group-item px-0">{{template "entry" .}}</li>{{end}}</ul>{{end}}
+
+{{define "content"}}{{$p := .}}{{$d := .D}}
+<h1 class="h3">{{clean .Title}}</h1>
+{{if not $d.Manifest}}<div class="alert alert-danger" role="alert"><strong>Error:</strong> there is no manifest to review.{{if $d.WhyNot}} <bdi>{{clean $d.WhyNot}}</bdi>{{end}}</div>
+<a class="btn btn-outline-secondary" href="/">Back to the overview</a>
+{{else}}{{$m := $d.Manifest}}
+{{range $d.Warnings}}<div class="alert alert-warning" role="alert"><strong>Warning:</strong> {{.}}</div>
+{{end}}
+{{if $d.Trust}}<div class="alert alert-danger" role="alert"><strong>Look very closely:</strong> this differs from the last complete release or from your <code>site_conf</code>. This is what a takeover would look like. Ask the others outside of GitHub before you sign.
+<ul class="mb-0">{{range $d.Trust}}<li class="text-break"><bdi>{{clean .}}</bdi></li>{{end}}</ul></div>{{end}}
+{{with $d.TrustError}}<div class="alert alert-danger" role="alert"><strong>Signers and update servers could not be compared</strong> with the last complete release: <bdi>{{clean .}}</bdi>. A takeover can hide behind this. Try again later, or compare <code>site.conf</code> and <code>domains/</code> yourself.</div>{{end}}
+<section class="card shadow-sm mb-3" aria-labelledby="what"><div class="card-body">
+<h2 class="h5" id="what">What you are about to sign</h2>
+<dl class="row mb-0">
+<dt class="col-sm-4">Version</dt><dd class="col-sm-8 fs-5 fw-semibold">{{range $i, $v := $d.Versions}}{{if $i}}, {{end}}<bdi>{{clean $v}}</bdi>{{else}}none{{end}}</dd>
+<dt class="col-sm-4">Branch</dt><dd class="col-sm-8"><span class="badge text-bg-primary fs-6"><bdi>{{clean $m.Branch}}</bdi></span></dd>
+<dt class="col-sm-4">Date</dt><dd class="col-sm-8">{{date $m.Date}} · <strong>{{age $m.Date}}</strong></dd>
+<dt class="col-sm-4">Priority</dt><dd class="col-sm-8">{{if $m.Priority}}<bdi>{{clean $m.Priority}}</bdi> <span class="text-body-secondary">(days to roll out)</span>{{else}}not set{{end}}</dd>
+<dt class="col-sm-4">Models</dt><dd class="col-sm-8">{{$d.Models}} <span class="text-body-secondary">({{plural (len $m.Entries) "image"}})</span></dd>
+<dt class="col-sm-4">File</dt><dd class="col-sm-8"><bdi>{{clean $d.Release.Path}}</bdi></dd>
+<dt class="col-sm-4">Signed already</dt><dd class="col-sm-8">{{template "names" $d.Release.Status.SignedBy}}<div class="small text-body-secondary">{{template "count" $d.Release.Status}}{{if $d.Release.Status.Missing}} · missing: {{template "names" $d.Release.Status.Missing}}{{end}}</div></dd>
+<dt class="col-sm-4">Manifest SHA-256</dt><dd class="col-sm-8 mb-0"><code class="hash d-flex flex-wrap column-gap-2" data-copy="{{$d.Hash}}">{{range groups $d.Hash}}<span>{{.}}</span>{{end}}</code></dd>
+</dl>
+</div></section>
+
+<section class="card shadow-sm mb-3" aria-labelledby="changes"><div class="card-body">
+<h2 class="h5" id="changes">Changes against the last complete release</h2>
+{{if not $d.Previous}}<p class="mb-0 text-body-secondary">Nothing to compare with.</p>
+{{else}}<p class="small text-body-secondary">Compared with the manifest of {{date $d.Previous.Date}} (branch <bdi>{{clean $d.Previous.Branch}}</bdi>).</p>
+<p class="mb-2">{{len $d.Added}} new · {{len $d.Removed}} removed · {{len $d.Changed}} changed</p>
+{{if $d.Added}}<details class="mb-2"{{if le (len $d.Added) 8}} open{{end}}><summary class="fw-semibold">+ New ({{len $d.Added}})</summary>{{template "entries" $d.Added}}</details>{{end}}
+{{if $d.Removed}}<details class="mb-2"{{if le (len $d.Removed) 8}} open{{end}}><summary class="fw-semibold">− Removed ({{len $d.Removed}})</summary>{{template "entries" $d.Removed}}</details>{{end}}
+{{if $d.Changes}}<details class="mb-2"{{if le (len $d.Changes) 8}} open{{end}}><summary class="fw-semibold">~ Changed ({{len $d.Changes}})</summary><ul class="list-group list-group-flush small">{{range $d.Changes}}<li class="list-group-item px-0">{{template "entry" .Entry}}{{with .Old}}<div class="text-body-secondary">before: <bdi>{{clean .Version}}</bdi> · <code>{{clean .SHA256}}</code></div>{{end}}</li>{{end}}</ul></details>{{end}}
+{{end}}
+<details class="mt-2"><summary>All images ({{len $m.Entries}})</summary>{{template "entries" $m.Entries}}</details>
+</div></section>
+
+{{if $d.Sources}}<section class="card shadow-sm mb-3" aria-labelledby="source"><div class="card-body">
+<h2 class="h5" id="source">What changed in the source</h2>
+<p class="small text-body-secondary">From the source repository, as a reading aid. It does not prove that these images were built from this source: only your own build does.</p>
+{{range $d.Sources}}{{$c := .}}<div class="border-top pt-3 mt-3">
+<h3 class="h6">{{plural .Models "model"}}: {{if not .From}}new, <bdi>{{clean .To}}</bdi>{{else if .Rebuilt}}<span class="text-danger">still <bdi>{{clean .To}}</bdi>, but other images</span>{{else if eq .From .To}}stay at <bdi>{{clean .To}}</bdi>{{else}}<bdi>{{clean .From}}</bdi> → <bdi>{{clean .To}}</bdi>{{end}}</h3>
+{{with .Routers}}<p class="small mb-2">With the rules built into <bdi>{{clean $c.From}}</bdi>: {{template "count" .}}{{if .SignedBy}} (<span>{{template "names" .SignedBy}}</span>){{end}}</p>{{end}}
+{{with .Error}}<div class="alert alert-info py-2" role="status">No list of changes: <bdi>{{clean .}}</bdi></div>{{end}}
+{{with .Info}}
+{{if .Sensitive}}<div class="alert alert-warning py-2" role="alert"><strong>Look closely:</strong> files changed that decide who may sign or where routers get updates.
+<ul class="mb-0">{{range .Sensitive}}<li><bdi>{{clean .}}</bdi></li>{{end}}</ul></div>{{end}}
+{{if .FilesCut}}<div class="alert alert-warning py-2" role="alert"><strong>Warning:</strong> too many files changed, GitHub does not list them all.</div>{{end}}
+{{if .Behind}}<div class="alert alert-warning py-2" role="alert"><strong>Warning:</strong> {{plural .Behind "commit"}} of <bdi>{{clean .From}}</bdi> are not part of this version.</div>{{end}}
+{{if and .From (not $c.Error)}}{{if .Total}}<details{{if le (len .Commits) 15}} open{{end}}><summary>{{plural .Total "commit"}}, {{plural .Files "file"}} ({{len .Commits}} shown, newest first, merges left out)</summary><ul class="list-group list-group-flush small">{{range .Commits}}<li class="list-group-item px-0">{{$k := .}}{{with source .URL}}<a href="{{.}}" target="_blank" rel="noopener noreferrer"><code>{{printf "%.8s" $k.SHA}}</code></a>{{end}} <bdi>{{clean .Subject}}</bdi></li>{{end}}</ul></details>
+{{else}}<p class="mb-2">Nothing new.</p>{{end}}{{end}}
+<div class="d-flex flex-wrap gap-2 mt-2">{{with source .CompareURL}}<a class="btn btn-sm btn-outline-secondary" href="{{.}}" target="_blank" rel="noopener noreferrer">Full comparison</a>{{end}}{{with source .ReleaseURL}}<a class="btn btn-sm btn-outline-secondary" href="{{.}}" target="_blank" rel="noopener noreferrer">Release notes</a>{{end}}</div>
+{{end}}</div>
+{{end}}</div></section>
+
+{{end}}<section class="card shadow-sm mb-3" aria-labelledby="where"><div class="card-body">
+<h2 class="h5" id="where">Destinations</h2>
+{{template "copies" $d.Release.Copies}}
+</div></section>
+
+<section class="card shadow-sm" aria-labelledby="sign"><div class="card-body">
+<h2 class="h5" id="sign">Sign</h2>
+{{if $d.Signable}}
+<form method="post" action="/sign">
+<input type="hidden" name="csrf" value="{{$p.CSRF}}"><input type="hidden" name="review_id" value="{{$d.ReviewID}}"><input type="hidden" name="body_sha256" value="{{$d.Hash}}">
+<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="confirm" name="confirm" value="1" required>
+<label class="form-check-label" for="confirm">I have checked version, branch and changes, and I want to sign this manifest.</label></div>
+{{if $d.NeedTrust}}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="allow_trust" name="allow_trust" value="1" required>
+<label class="form-check-label" for="allow_trust">{{if $d.TrustError}}Yes, sign it although signers and update servers could not be compared.{{else}}Yes, I know why signers or update servers changed, and I asked the others outside of GitHub.{{end}}</label></div>{{end}}
+{{if $d.Older}}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="allow_older" name="allow_older" value="1" required>
+<label class="form-check-label" for="allow_older">Yes, sign it although it is older than the last complete release.</label></div>{{end}}
+{{if $d.Unreachable}}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="allow_unreachable" name="allow_unreachable" value="1" required>
+<label class="form-check-label" for="allow_unreachable">Yes, sign it although not every destination could be checked.</label></div>{{end}}
+{{if eq $p.Build.State "modified"}}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="allow_modified" name="allow_modified" value="1" required>
+<label class="form-check-label" for="allow_modified">Yes, sign it although this program is not the unchanged release.</label></div>{{end}}
+<p class="small text-body-secondary mt-3 mb-2" id="keynote">Your private key stays on this device. Only the signature is sent to the destinations.</p>
+{{template "safety" $p}}
+<div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" type="submit" aria-describedby="keynote safety">Sign <bdi>{{range $i, $v := $d.Versions}}{{if $i}}, {{end}}{{clean $v}}{{end}}</bdi> for <bdi>{{clean $m.Branch}}</bdi></button>
+<a class="btn btn-outline-secondary" href="/">Cancel</a></div>
+</form>
+{{else}}<div class="alert alert-secondary" role="status"><strong>Signing is not possible.</strong>{{if $d.WhyNot}} <bdi>{{clean $d.WhyNot}}</bdi>{{end}}</div>
+<a class="btn btn-outline-secondary" href="/">Back to the overview</a>{{end}}
+</div></section>
+{{end}}{{end}}

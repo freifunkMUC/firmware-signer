@@ -1,0 +1,107 @@
+name: Community
+description: Add a community or change its settings
+title: "Community: "
+labels: [community]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These settings are public. They become a file in `communities/`, and `firmware-signer init <name>` copies them for your signers.
+        **Never post a private key here**, not even an old one. Leave out what you do not have.
+  - type: dropdown
+    id: action
+    attributes:
+      label: What do you want to do?
+      options:
+        - Add a new community
+        - Change an existing community
+        - Remove a community
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name of the community
+      placeholder: Freifunk Example
+    validations:
+      required: true
+  - type: input
+    id: id
+    attributes:
+      label: Short name
+      description: Lower case letters, digits and dashes, as in "firmware-signer init ffexample".
+      placeholder: ffexample
+    validations:
+      required: true
+  - type: input
+    id: website
+    attributes:
+      label: Website
+      placeholder: https://example.org/
+    validations:
+      required: true
+  - type: input
+    id: site_conf
+    attributes:
+      label: Address of site.conf
+      description: The plain file, https only. It names the signers and how many of them are needed.
+      placeholder: https://raw.githubusercontent.com/example/site/HEAD/site.conf
+    validations:
+      required: true
+  - type: textarea
+    id: manifests
+    attributes:
+      label: Manifests
+      description: Address of each manifest, https only, one per line.
+      placeholder: |
+        https://firmware.example.org/stable/sysupgrade/stable.manifest
+        https://firmware.example.org/testing/sysupgrade/testing.manifest
+    validations:
+      required: true
+  - type: input
+    id: receiver
+    attributes:
+      label: Address of your receiver
+      description: Only if "firmware-signer receive" runs on your server. Otherwise signatures are added by hand.
+      placeholder: https://signer.example.org
+  - type: input
+    id: source_repo
+    attributes:
+      label: Source repository
+      description: For comparing signers and update servers between versions. GitHub, GitLab, Forgejo or Gitea, public.
+      placeholder: https://github.com/example/site
+  - type: input
+    id: source_tag
+    attributes:
+      label: Tag of a version
+      description: If the manifest says 1.2.3 and the tag is v1.2.3, write v{version}. Leave empty if both are the same.
+      placeholder: v{version}
+  - type: input
+    id: source_dir
+    attributes:
+      label: Directory of site.conf in the repository
+      description: Leave empty if it is in the top directory.
+  - type: textarea
+    id: reason
+    attributes:
+      label: Reason for a change
+      description: What changes and why. Not needed for a new community.
+  - type: textarea
+    id: proof
+    attributes:
+      label: How can we check that you speak for this community?
+      description: >
+        For example a commit or comment with a link to this issue in your source repository, by somebody who may write there,
+        or a note on your website. To change an existing community we need signatures of the new file by enough of its
+        current firmware signers, see docs/communities.md. We do not merge without it: wrong settings could show signers a firmware that is not yours.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Please confirm
+      options:
+        - label: Nothing in this issue is secret, and there is no private key in it.
+          required: true
+        - label: The other signers of the community know about this.
+          required: true

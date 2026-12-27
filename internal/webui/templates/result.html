@@ -1,0 +1,21 @@
+{{define "content"}}{{$p := .}}{{$d := .D}}
+<h1 class="h3">{{clean .Title}}</h1>
+{{if and $d.AllGood $d.Destinations}}<div class="alert alert-success" role="status"><strong>✓ Done:</strong> the signature is stored and verified on every destination.</div>
+{{else}}<div class="alert alert-danger" role="alert"><strong>✕ Not complete:</strong> the signature is not confirmed on every destination.</div>{{end}}
+<section class="card shadow-sm mb-3" aria-labelledby="dests"><div class="card-body">
+<h2 class="h5" id="dests"><bdi>{{clean $d.Release.Version}}</bdi> <span class="badge border text-body"><bdi>{{clean $d.Release.Branch}}</bdi></span></h2>
+<div class="small text-body-secondary"><bdi>{{clean $d.Release.Path}}</bdi></div></div>
+<ul class="list-group list-group-flush">{{range $d.Destinations}}<li class="list-group-item py-3">
+<div class="d-flex flex-wrap align-items-center gap-2"><h3 class="h6 mb-0"><bdi>{{clean .Name}}</bdi></h3>
+{{if .Error}}<span class="badge text-bg-danger">✕ failed</span>{{else if eq .Result "appended"}}<span class="badge text-bg-success">✓ appended</span>{{else if eq .Result "already"}}<span class="badge text-bg-secondary">✓ already there</span>{{else if and (eq .Result "by hand") .Verified}}<span class="badge text-bg-success">✓ in the file</span>{{else if eq .Result "by hand"}}<span class="badge text-bg-warning">! add it by hand</span>{{else}}<span class="badge text-bg-danger">✕ no result</span>{{end}}
+{{if .Verified}}<span class="badge border text-body">✓ verified</span>{{else}}<span class="badge text-bg-warning">! not verified</span>{{end}}</div>
+{{if .Error}}<div class="small mt-1"><bdi>{{clean .Error}}</bdi></div>{{end}}
+{{if and (eq .Result "by hand") (not .Verified)}}<div class="small mt-1">This server is only read. Send the signature below to whoever maintains it: it belongs at the end of the manifest, on a line of its own.</div>{{end}}
+{{if and $d.ReviewID (or .Error (not .Verified))}}<form method="post" action="/retry" class="mt-2"><input type="hidden" name="csrf" value="{{$p.CSRF}}"><input type="hidden" name="review_id" value="{{$d.ReviewID}}"><input type="hidden" name="destination" value="{{.Name}}"><button class="btn btn-sm btn-primary" type="submit">{{if eq .Result "by hand"}}Check again{{else}}Retry{{end}}<span class="visually-hidden"> {{clean .Name}}</span></button></form>{{end}}
+</li>{{else}}<li class="list-group-item text-body-secondary">No destination was written.</li>{{end}}</ul></section>
+{{if $d.Signature}}<section class="card shadow-sm mb-3" aria-labelledby="sigh"><div class="card-body">
+<h2 class="h6" id="sigh">Signature</h2>
+<p class="small text-body-secondary mb-1">Public by design; it can be added by hand, as the last line of the manifest.</p>
+<code class="hash d-block" data-copy="{{$d.Signature}}">{{clean $d.Signature}}</code></div></section>{{end}}
+<a class="btn btn-outline-secondary" href="/">Back to the overview</a>
+{{end}}

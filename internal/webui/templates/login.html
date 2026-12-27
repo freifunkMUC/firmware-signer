@@ -1,0 +1,10 @@
+{{define "content"}}<div class="card shadow-sm"><div class="card-body">
+<h1 class="h3">{{clean .Title}}</h1>
+<p>The program printed an 8-digit code below the link. This is not your key: never enter your key anywhere.</p>
+<form method="post" action="/login" autocomplete="off">
+<input type="hidden" name="token" value="{{.D}}">
+<label class="form-label" for="code">Code</label>
+<input class="form-control mb-3" id="code" name="code" inputmode="numeric" maxlength="12" required autofocus>
+<button class="btn btn-primary" type="submit">Continue</button>
+</form>
+</div></div>{{end}}

@@ -1,0 +1,37 @@
+{{define "base"}}<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{clean .Title}} – Firmware Signer</title>
+<link rel="icon" href="/static/favicon.ico">
+<link rel="stylesheet" href="/static/bootstrap.min.css">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script></head>
+<body class="d-flex flex-column min-vh-100">
+<a class="visually-hidden-focusable p-2" href="#main">Skip to content</a>
+<nav class="navbar bg-body border-bottom" aria-label="Main"><div class="container gap-2">
+{{if eq .Active "quit"}}<span class="navbar-brand">Firmware Signer</span>{{else}}<a class="navbar-brand d-flex align-items-center gap-2" href="/"{{if eq .Active "overview"}} aria-current="page"{{end}}><span>Firmware Signer <span class="fw-normal text-body-secondary small ms-1 d-none d-sm-inline">Gluon manifests</span></span></a>{{end}}
+{{if and .CSRF (ne .Active "quit")}}<div class="d-flex gap-2">
+<form method="post" action="/refresh"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm btn-outline-secondary" type="submit">Refresh</button></form>
+<form method="post" action="/quit"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm btn-outline-secondary" type="submit">Quit</button></form>
+</div>{{end}}
+</div></nav>
+<main id="main" class="container flex-grow-1 py-4"><div class="row justify-content-center"><div class="col-lg-8 col-xl-7">
+{{if .B.Modified}}<div class="alert alert-danger" role="alert"><strong>Warning: this program does not match the published release.</strong> Do not sign with it until you have checked the file from outside, see the foot of this page.{{if .B.Detail}} <bdi>{{clean .B.Detail}}</bdi>{{end}}</div>
+{{end}}{{if not .NoticeInline}}{{template "safety" .}}
+{{end}}{{range .Flash}}<div class="alert alert-{{kind .Kind}}" role="{{if eq .Kind "danger"}}alert{{else}}status{{end}}"><strong>{{if eq (kind .Kind) "danger"}}Error:{{else if eq (kind .Kind) "warning"}}Warning:{{else if eq (kind .Kind) "success"}}Done:{{else}}Note:{{end}}</strong> <bdi>{{clean .Text}}</bdi></div>
+{{end}}{{template "content" .}}
+</div></div></main>
+<footer class="container pb-4 small text-body-secondary"><div class="row justify-content-center"><div class="col-lg-8 col-xl-7">
+{{if .KeyName}}<div>Your key: <bdi>{{clean .KeyName}}</bdi>{{if .KeyFingerprint}} · <code>{{clean .KeyFingerprint}}</code>{{end}}</div>{{end}}
+<div>Firmware Signer · runs on this device only</div>
+<section class="mt-3 border-top pt-2" aria-label="About this program">
+<div>Version <bdi>{{if .B.Version}}{{clean .B.Version}}{{else}}not known{{end}}</bdi> · <strong>{{.B.Words}}</strong></div>
+{{if and .B.Detail (not .B.Modified)}}<div><bdi>{{clean .B.Detail}}</bdi></div>{{end}}
+{{if .B.SHA256}}<details><summary>SHA-256 <code>{{clean .B.Short}}</code></summary><code class="d-block" data-copy="{{.B.SHA256}}">{{clean .B.SHA256}}</code></details>{{end}}
+{{if .B.Link}}<div><a href="{{.B.Link}}" rel="noreferrer noopener">Release page on GitHub</a></div>{{end}}
+<p class="mt-2 mb-1">A tampered program could fake these lines. The reliable check is done from outside, on the file you started:</p>
+<code class="d-block" data-copy="gh attestation verify &lt;file&gt; --repo freifunkMUC/firmware-signer">gh attestation verify &lt;file&gt; --repo freifunkMUC/firmware-signer</code>
+</section>
+</div></div></footer>
+</body></html>{{end}}

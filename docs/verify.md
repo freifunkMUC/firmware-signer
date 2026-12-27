@@ -1,0 +1,50 @@
+# Checking a download
+
+**A manipulated copy of this program gets your key.** So check the file before you start it.
+
+Releases carry `SHA256SUMS` and a build attestation. The checksum alone only detects a broken download. The
+attestation shows that the release workflow of this repository built the file from that tag; it does not show that the
+source is good.
+
+## Before every start: run-verified.sh
+
+On Linux and macOS, start the program only through [`packaging/run-verified.sh`](../packaging/run-verified.sh). Keep the
+script from a checkout you have read. It checks the attestation before every start and refuses to start anything else:
+
+```sh
+run-verified.sh v1.0.0 ~/Downloads/firmware-signer_linux_amd64 ui
+```
+
+It uses `gh`, or cosign if `FIRMWARE_SIGNER_BUNDLE` names the bundle file.
+
+## By hand, or on Windows
+
+With the GitHub CLI (`gh auth login` once):
+
+```sh
+gh attestation verify firmware-signer_linux_amd64 --repo freifunkMUC/firmware-signer \
+  --signer-workflow freifunkMUC/firmware-signer/.github/workflows/release.yml \
+  --source-ref refs/tags/v1.0.0 --deny-self-hosted-runners
+```
+
+With cosign and no GitHub account, using `firmware-signer.sigstore.json` from the release:
+
+```sh
+cosign verify-blob-attestation --bundle firmware-signer.sigstore.json --new-bundle-format --type slsaprovenance1 \
+  --certificate-identity https://github.com/freifunkMUC/firmware-signer/.github/workflows/release.yml@refs/tags/v1.0.0 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com firmware-signer_linux_amd64
+```
+
+## Which source?
+
+A tag is only a name: whoever may push tags can point one at other source. Name the commit you have looked at as well,
+`run-verified.sh v1.0.0@<full commit hash> …`, or add `--source-digest <commit>` to the `gh` command.
+
+Without trusting GitHub's build: the builds are reproducible. Check out the tag in a clean clone, run
+`packaging/build.sh` and compare `dist/SHA256SUMS`.
+
+## What the program says about itself
+
+`firmware-signer ui` compares itself with the checksums of its release on GitHub when it starts (`-no-self-check` turns
+that off, `firmware-signer self-check` prints the result). **This only finds accidents, local builds and damaged files.** A
+manipulated program can claim whatever it likes.

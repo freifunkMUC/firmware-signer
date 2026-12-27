@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+  schedule:
+    - cron: "23 4 * * 1" # new vulnerabilities, also without a change here
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      # The tests compare signatures with the reference implementation.
+      - name: Install ecdsautils
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ecdsautils
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          [ -z "$unformatted" ] || { echo "$unformatted"; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+      - name: Fuzz every target briefly
+        run: |
+          for pkg in $(go list ./...); do
+            for target in $(go test -list '^Fuzz' "$pkg" | grep '^Fuzz'); do
+              go test -run '^$' -fuzz "^${target}\$" -fuzztime 20s "$pkg"
+            done
+          done
+      - name: govulncheck
+        run: go tool -modfile=tools/go.mod govulncheck ./...
+      - name: staticcheck
+        run: go tool -modfile=tools/go.mod staticcheck ./...
+
+  reproducible:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build twice, from two directories with empty caches
+        run: |
+          packaging/build.sh "$RUNNER_TEMP/first"
+          git clone --quiet . "$RUNNER_TEMP/elsewhere"
+          GOCACHE="$RUNNER_TEMP/cache" "$RUNNER_TEMP/elsewhere/packaging/build.sh" "$RUNNER_TEMP/second"
+          diff "$RUNNER_TEMP/first/SHA256SUMS" "$RUNNER_TEMP/second/SHA256SUMS"

@@ -1,0 +1,20 @@
+{
+  "name": "Freifunk München",
+  "website": "https://ffmuc.net/",
+  "config": {
+    "site_conf": "https://raw.githubusercontent.com/freifunkMUC/site-ffm/HEAD/site.conf",
+    "source_repo": "freifunkMUC/site-ffm",
+    "destinations": [
+      {
+        "name": "firmware",
+        "type": "web",
+        "url": "https://firmware.ffmuc.net",
+        "manifests": [
+          "stable/sysupgrade/stable.manifest",
+          "testing/sysupgrade/testing.manifest",
+          "experimental/sysupgrade/experimental.manifest"
+        ]
+      }
+    ]
+  }
+}
