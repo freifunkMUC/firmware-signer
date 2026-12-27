@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -11,11 +12,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/freifunkMUC/firmware-signer/internal/catalog"
+	"github.com/freifunkMUC/firmware-signer/internal/config"
 	"github.com/freifunkMUC/firmware-signer/internal/gluonsig"
 	"github.com/freifunkMUC/firmware-signer/internal/manifest"
 	"github.com/freifunkMUC/firmware-signer/internal/selfcheck"
@@ -273,5 +276,54 @@ func TestInit(t *testing.T) {
 	}
 	if left, _ := os.ReadDir(dir); len(left) != 1 {
 		t.Fatal(left)
+	}
+}
+
+// A manifest that is gone fails its destination, "ignore" is the way out.
+func TestIgnoredManifestIsNotAsked(t *testing.T) {
+	var asked []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Query().Get("path"))
+		io.WriteString(w, "BRANCH=stable\n")
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	site := filepath.Join(dir, "site.conf")
+	private, err := gluonsig.ParsePrivateKey([]byte(strings.Repeat("42", 32)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := private.Public().String()
+	if err := os.WriteFile(site, []byte("{autoupdater={branches={stable={name='stable',good_signatures=1,pubkeys={'"+key+"'}}}}}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const kept = "new/stable/sysupgrade/stable.manifest"
+	for _, ignore := range [][]string{{"old"}, {"old", "new"}} {
+		asked = nil
+		data, err := json.Marshal(config.Config{SiteConf: site, KeyFile: filepath.Join(dir, "secret"), Ignore: ignore, Destinations: []config.Destination{
+			{Name: "a", Type: config.TypeHTTP, URL: srv.URL, Manifests: []string{"old/stable/sysupgrade/stable.manifest", kept}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		file := filepath.Join(dir, "config.json")
+		if err := os.WriteFile(file, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		c, err := loadClient(t.Context(), file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.destinations[0].List(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if slices.Contains(asked, "") {
+			t.Error("asked for the whole list")
+		}
+		if len(ignore) == 1 && !slices.Equal(asked, []string{kept}) {
+			t.Error("asked for", asked)
+		}
+		if len(c.config.Destinations[0].Manifests) != 2 {
+			t.Error("the configuration itself was changed")
+		}
 	}
 }

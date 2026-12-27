@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -46,5 +47,12 @@ func TestHTTPNamedManifests(t *testing.T) {
 	c.Manifests = []string{"../x.manifest"}
 	if _, err := newHTTP(c); err == nil {
 		t.Error("accepted a path outside")
+	}
+}
+
+func TestConnectBypassesTheProxy(t *testing.T) {
+	base := &url.URL{Scheme: "https", Host: "signer.example.org"}
+	if newTransport(base, "").Proxy == nil || newTransport(base, "a.example.org").Proxy != nil {
+		t.Error("only a pinned address may bypass the proxy")
 	}
 }

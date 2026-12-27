@@ -272,3 +272,19 @@ func TestUpdateExitCodes(t *testing.T) {
 		}
 	}
 }
+
+// Several receivers may share an address, connect tells them apart.
+func TestRefreshTellsReceiversApart(t *testing.T) {
+	c, names := webConfig(t)
+	receiver := func(connect string, manifests []string) config.Destination {
+		return config.Destination{Name: connect, Type: config.TypeHTTP, URL: "https://signer.example.org", Connect: connect, Manifests: slices.Clone(manifests)}
+	}
+	known := communities.Community{ID: "two"}
+	known.Config.Destinations = []config.Destination{receiver("a.example.org", names), receiver("b.example.org", names)}
+	knownCommunities = func() ([]communities.Community, error) { return []communities.Community{known}, nil }
+	c.Destinations = []config.Destination{receiver("a.example.org", names), receiver("B.example.org", names[1:])}
+	got, _, _ := runRefresh(t, c, "y\n")
+	if len(got.Destinations[0].Manifests) != len(names) || !slices.Contains(got.Destinations[1].Manifests, names[0]) {
+		t.Error(got.Destinations)
+	}
+}

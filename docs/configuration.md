@@ -51,6 +51,9 @@ Every place that holds the manifests. The tool reads all of them and warns if th
 
 `"ignore": ["v2021*"]` hides old releases that nobody will sign any more.
 
+A manifest named in `manifests` that the server does not have fails the whole destination, so that nobody takes the shorter list for
+complete. Put it into `ignore` if it is gone for good. `connect` also bypasses a proxy from `HTTPS_PROXY`.
+
 ### Manifests of your community
 
 `init` copies the list of manifests of your community once. If a later version of the program knows more, the overview
