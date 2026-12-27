@@ -27,8 +27,8 @@ every page can act in the interface like you.
 ### Another user on the signer's device
 
 Holds: the port is reachable for every local user, but a login needs the link **and** the code, which is only shown in
-your terminal. A browser started with the link on its command line shows others the link (`/proc` without `hidepid`),
-but not the code. After five wrong codes the program ends. The key file must be readable by you only.
+your terminal. The browser is started with the name of a short-lived file that only you can read, not with the link: others
+can see command lines. After five wrong codes the program ends. The key file must be readable by you only.
 
 Does not: browsers send cookies to every port of a host. Another user who knows the link and brings your browser to a
 page on another port gets your session and can sign with an unlocked key, though never read it. Use a device of your own.

@@ -23,7 +23,8 @@ any program, also to this one: who sent you there, and did you [check the downlo
 2. Get a [signing key](docs/signing.md#your-key), if you have none yet.
 3. Write the configuration. `firmware-signer init` lists the known communities, `firmware-signer init <name>` sets one
    up. Yours is missing? [Write it yourself](docs/configuration.md) or [add it here](docs/communities.md).
-4. Start `firmware-signer ui`, open the address it prints and enter the code from the terminal.
+4. Start `firmware-signer ui`. Your browser opens; enter the code from the terminal.
+   [Rather click than type?](docs/signing.md#start-it-from-the-menu)
 5. Pick a release, compare it with a build you trust, confirm.
 
 The [guide for signers](docs/signing.md) explains each step, and what to look at before you sign.
